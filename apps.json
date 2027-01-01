@@ -1,0 +1,18 @@
+{
+  "store": "Мои игры",
+  "apps": [
+    {
+      "id": "gravity-sort",
+      "name": "Gravity Sort",
+      "tagline": "Поверни поле, и шарики упадут по-новому",
+      "description": "Головоломка на сортировку с гравитацией. Поворачивай поле, шарики падают вниз, собирай одинаковые цвета вместе.",
+      "color": "#5B2EE5",
+      "icon": "icons/gravity-sort.svg",
+      "screenshots": [],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": ""
+    }
+  ]
+}

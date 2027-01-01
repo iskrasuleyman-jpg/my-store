@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Мои игры</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@600;700&display=swap">
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
+<style>
+:root{--ink:#1C1547;--soft:#625D85;--ground:#fff;--line:#DEDBEE;--tint:#F1EFFA;--act:#4A22C9;--on-act:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#F3F1FF;--soft:#ABA5D1;--ground:#17123A;--line:#372F6B;--tint:#251E54;--act:#FFD23F;--on-act:#1C1547}}
+:root[data-theme=dark]{--ink:#F3F1FF;--soft:#ABA5D1;--ground:#17123A;--line:#372F6B;--tint:#251E54;--act:#FFD23F;--on-act:#1C1547}
+*{box-sizing:border-box;margin:0}
+body{background:var(--ground);color:var(--ink);font:400 16px/1.5 "Golos Text",system-ui,sans-serif;min-height:100vh}
+main{max-width:720px;margin:auto;padding-bottom:48px}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;line-height:1.15;text-wrap:balance;overflow-wrap:anywhere}
+button,a.btn{font:600 16px/1.2 "Golos Text",system-ui,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid var(--act);outline-offset:3px}
+.top{padding:20px 20px 16px}.top h1{font-size:20px}
+.stage{display:block;width:100%;border:0;text-align:left;color:#fff;padding:36px 20px 32px;background:var(--c)}
+.stage .icon{width:128px;height:128px;border-radius:30px;margin-bottom:28px;font-size:56px}
+.stage h2{font-size:clamp(28px,9vw,46px)}
+.stage p{font-weight:400;font-size:17px;line-height:1.45;margin-top:10px;max-width:34ch}
+.icon{display:grid;place-items:center;object-fit:cover;flex:none;color:#fff;font:700 26px Unbounded,sans-serif}
+.list{list-style:none;padding:8px 20px}
+.list li+li{border-top:1px solid var(--line)}
+.row{display:flex;gap:16px;align-items:center;width:100%;padding:16px 0;background:none;border:0;color:inherit;text-align:left}
+.row .icon{width:64px;height:64px;border-radius:15px}
+.row b{display:block;font-size:17px}.row div span{color:var(--soft);font-weight:400;font-size:15px}
+.back{background:none;border:0;color:inherit;padding:16px 20px;min-height:48px}
+.in-tg .back{display:none}
+.body{padding:24px 20px;display:grid;gap:24px}
+.acts{display:grid;gap:10px}
+.btn{display:block;width:100%;padding:16px;border-radius:12px;text-align:center;text-decoration:none;border:2px solid var(--act);background:var(--act);color:var(--on-act)}
+.btn.alt{background:none;color:var(--act)}
+.note{background:var(--tint);border-radius:12px;padding:16px;text-align:center;font-weight:500}
+.soft{color:var(--soft)}
+.shots{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:0 20px}
+.shots img{height:380px;border-radius:12px}
+.how{padding-left:22px;display:grid;gap:6px}
+.body h3{font-size:17px;margin-bottom:8px}
+.msg{padding:24px 20px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const root = document.getElementById("app");
+const ua = navigator.userAgent;
+const android = /Android/i.test(ua);
+const ios = /iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+const tg = () => window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
+let data;
+
+function el(tag, props, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.filter(Boolean));
+  return n;
+}
+function icon(a) {
+  if (a.icon) return el("img", { className: "icon", src: a.icon, alt: "" });
+  const n = el("span", { className: "icon", textContent: a.name[0] });
+  n.style.background = "#1C1547";
+  return n;
+}
+const open = a => () => { location.hash = "/" + a.id; };
+
+function stage(a, tag) {
+  const n = el(tag, { className: "stage" }, icon(a), el("h2", { textContent: a.name }), el("p", { textContent: a.tagline || "" }));
+  n.style.setProperty("--c", a.color || "#5B2EE5");
+  return n;
+}
+function home() {
+  document.title = data.store;
+  root.append(el("header", { className: "top" }, el("h1", { textContent: data.store })));
+  const [first, ...rest] = data.apps;
+  if (!first) return root.append(el("p", { className: "msg", textContent: "Здесь пока нет игр. Загляни позже." }));
+  const s = stage(first, "button");
+  s.onclick = open(first);
+  root.append(s, el("ul", { className: "list" }, ...rest.map(a =>
+    el("li", {}, el("button", { className: "row", onclick: open(a) }, icon(a),
+      el("div", {}, el("b", { textContent: a.name }), el("span", { textContent: a.tagline || "" })))))));
+}
+function link(text, url, alt, external) {
+  const n = el("a", { className: "btn" + (alt ? " alt" : ""), href: url, textContent: text });
+  // Телеграм не скачивает файлы внутри себя, поэтому APK открываем в браузере
+  if (external) n.onclick = e => { const t = tg(); if (t) { e.preventDefault(); t.openLink(n.href); } };
+  return n;
+}
+function page(a) {
+  document.title = a.name;
+  const apk = a.apk && !ios, acts = el("div", { className: "acts" });
+  if (apk) acts.append(link("Скачать для Android", a.apk, false, true));
+  if (a.web) acts.append(link("Играть сейчас", a.web, apk));
+  if (!acts.children.length) acts.append(el("p", { className: "note",
+    textContent: a.apk ? "Эта игра работает только на Android" : "Скоро выйдет" }));
+  const facts = [a.version && "Версия " + a.version, a.size].filter(Boolean).join(", ");
+  const shots = a.screenshots || [];
+  root.append(
+    el("button", { className: "back", textContent: "‹ Все игры", onclick: () => { location.hash = "/"; } }),
+    stage(a, "section"),
+    el("div", { className: "body" }, acts,
+      shots.length && el("div", { className: "shots" }, ...shots.map((s, i) => el("img", { src: s, alt: "Скриншот " + (i + 1) }))),
+      el("div", {}, el("p", { textContent: a.description || "" }), facts && el("p", { className: "soft", textContent: facts })),
+      apk && el("section", {}, el("h3", { textContent: "Как установить" }), el("ol", { className: "how" },
+        el("li", { textContent: "Скачай файл и открой его." }),
+        el("li", { textContent: "Если телефон спросит, разреши установку из этого источника." }),
+        el("li", { textContent: "Нажми «Установить»." })))));
+}
+function render() {
+  if (!data) return;
+  root.replaceChildren();
+  const id = location.hash.startsWith("#/") ? decodeURIComponent(location.hash.slice(2)) : "";
+  const a = data.apps.find(x => x.id === id);
+  a ? page(a) : home();
+  scrollTo(0, 0);
+  const t = tg();
+  if (t) a ? t.BackButton.show() : t.BackButton.hide();
+}
+addEventListener("hashchange", render);
+function theme(t) {
+  document.documentElement.dataset.theme = t.colorScheme;
+  const c = t.colorScheme === "dark" ? "#17123A" : "#FFFFFF";
+  t.setHeaderColor(c);
+  t.setBackgroundColor(c);
+}
+addEventListener("load", () => {
+  const t = tg();
+  if (!t) return;
+  document.documentElement.classList.add("in-tg");
+  t.ready();
+  t.expand();
+  theme(t);
+  t.onEvent("themeChanged", () => theme(t));
+  t.BackButton.onClick(() => { location.hash = "/"; });
+  // Ссылка вида t.me/бот?startapp=gravity-sort сразу открывает нужную игру
+  const start = t.initDataUnsafe.start_param;
+  if (start && !location.hash.startsWith("#/")) location.hash = "/" + start;
+  else render();
+});
+fetch("apps.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(d => { data = d; render(); })
+  .catch(() => root.replaceChildren(el("p", { className: "msg", textContent: "Список игр не загрузился. Проверь интернет и обнови страницу." })));
+</script>
+</body>
+</html>
