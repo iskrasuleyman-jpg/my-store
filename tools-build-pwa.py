@@ -11,7 +11,7 @@ for a in json.load(open('apps.json'))['apps']:
     for r,_,fs in os.walk(d):
         for f in sorted(fs):
             q=os.path.join(r,f);rel=os.path.relpath(q,d)
-            if rel in('sw.js',) or rel.startswith('asr') or os.path.getsize(q)>4e6: continue
+            if rel in('sw.js',) or rel.startswith('asr') or os.path.getsize(q)>6e6: continue
             files.append(rel);h.update(open(q,'rb').read())
     files=['./']+sorted(f for f in files if f!='index.html')
     open(d+'sw.js','w').write('const NAME = "%s-%s";\nconst FILES = %s;\nimportScripts("../../sw-core.js");\n'%(i,h.hexdigest()[:10],json.dumps(files,ensure_ascii=False)))

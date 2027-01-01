@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#030309">
+  <title>Space Runner</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=77891918">
+<!--pwa--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../../icons/space-runner.jpg"><meta name="apple-mobile-web-app-title" content="Space Runner"><meta name="apple-mobile-web-app-capable" content="yes"><script src="../../pwa.js" defer></script><!--/pwa-->
+</head>
+<body>
+  <svg class="defs" aria-hidden="true">
+    <symbol id="i-gem" viewBox="0 0 24 24"><path d="M12 1l8 11-8 11-8-11z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.6c0-1 1.1-1.6 2-1.1l10.6 7.4c.8.5.8 1.7 0 2.2L9 20.500c-.9.500-2-.1-2-1.100z"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24">
+      <path d="M17.500 7.600A7 7 0 1 1 12 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M14.200 8.800h6.600L17.700 3.600z"/>
+    </symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24">
+      <path d="M3 9h4l5-4.500v15L7 15H3z"/>
+      <path d="M15 8.500a5 5 0 0 1 0 7M17.500 6a8.500 8.500 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-music" viewBox="0 0 24 24">
+      <path d="M9 5l11-2v13.500h-2V7.400L11 8.700V18H9z"/>
+      <ellipse cx="7.500" cy="18" rx="3.500" ry="2.800"/>
+      <ellipse cx="16.500" cy="16.500" rx="3.500" ry="2.800"/>
+    </symbol>
+  </svg>
+
+  <main id="app">
+    <canvas id="scene"></canvas>
+
+    <div id="hud" hidden>
+      <div class="stats" id="stats">
+        <div class="label">ДИСТАНЦИЯ</div>
+        <div class="value" id="hudDistance">0</div>
+        <div class="label">РЕКОРД</div>
+        <div class="value small" id="hudBest">0</div>
+        <div class="gems"><svg><use href="#i-gem"/></svg><span id="hudGems">0</span></div>
+      </div>
+      <button class="round pause-button" id="pauseButton" aria-label="Пауза"><svg><use href="#i-pause"/></svg></button>
+    </div>
+
+    <div id="tutorial" hidden>
+      <div id="prompt">
+        <div class="prompt-title" id="promptTitle"></div>
+        <div class="prompt-text" id="promptText"></div>
+        <div class="prompt-keys" id="promptKeys"></div>
+      </div>
+      <div id="gesture"><span></span></div>
+      <button class="skip" id="skipButton">Пропустить</button>
+    </div>
+
+    <section class="screen" id="start">
+      <h1 class="title"><span>SPACE</span><span class="accent">RUNNER</span></h1>
+      <div class="best" id="startBest"></div>
+      <div class="gems start-gems" id="startGemsRow"><svg><use href="#i-gem"/></svg><span id="startGems">0</span></div>
+      <div class="hint">НАЖМИ, ЧТОБЫ НАЧАТЬ</div>
+      <button class="how" id="howButton">Как играть</button>
+      <button class="shop-open" data-shop>Магазин</button>
+      <div class="mixer">
+        <div class="volume">
+          <button class="round toggle" data-audio="sound" aria-label="Звуки: включить или выключить"><svg><use href="#i-sound"/></svg></button>
+          <span>Звуки</span>
+          <input type="range" min="0" max="100" step="5" data-volume="sound" aria-label="Громкость: звуки">
+          <output></output>
+        </div>
+        <div class="volume">
+          <button class="round toggle" data-audio="music" aria-label="Музыка: включить или выключить"><svg><use href="#i-music"/></svg></button>
+          <span>Музыка</span>
+          <input type="range" min="0" max="100" step="5" data-volume="music" aria-label="Громкость: музыка">
+          <output></output>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen dim" id="pause" hidden>
+      <h2 class="heading">ПАУЗА</h2>
+      <div class="sub" id="pauseDistance"></div>
+      <button class="round big primary" id="continueButton" aria-label="Продолжить"><svg><use href="#i-play"/></svg></button>
+      <div class="row bottom">
+        <button class="round" id="pauseRestartButton" aria-label="Заново"><svg><use href="#i-restart"/></svg></button>
+      </div>
+      <div class="mixer">
+        <div class="volume">
+          <button class="round toggle" data-audio="sound" aria-label="Звуки: включить или выключить"><svg><use href="#i-sound"/></svg></button>
+          <span>Звуки</span>
+          <input type="range" min="0" max="100" step="5" data-volume="sound" aria-label="Громкость: звуки">
+          <output></output>
+        </div>
+        <div class="volume">
+          <button class="round toggle" data-audio="music" aria-label="Музыка: включить или выключить"><svg><use href="#i-music"/></svg></button>
+          <span>Музыка</span>
+          <input type="range" min="0" max="100" step="5" data-volume="music" aria-label="Громкость: музыка">
+          <output></output>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen dim" id="over" hidden>
+      <div class="over-header" id="overHeader"></div>
+      <div class="score" id="overDistance"></div>
+      <div class="sub" id="overBest"></div>
+      <div class="gems over-gems"><svg><use href="#i-gem"/></svg><span id="overGems"></span><button class="ad-small" id="adDouble"><svg><use href="#i-play"/></svg><span class="offer">Реклама: ×2</span><span class="none">Реклама недоступна</span></button></div>
+      <button class="round big light" id="overRestartButton" aria-label="Заново"><svg><use href="#i-restart"/></svg></button>
+      <button class="shop-open" data-shop>Магазин</button>
+      <button class="continue-gems" id="reviveButton">
+        <span id="reviveText"></span><svg><use href="#i-gem"/></svg><span id="revivePrice"></span>
+      </button>
+      <button class="ad" id="adRevive"><svg><use href="#i-play"/></svg><span class="offer">Продолжить за рекламу</span><span class="none">Реклама недоступна</span></button>
+    </section>
+
+    <section class="screen shop" id="shop" hidden>
+      <div class="shop-head">
+        <button class="shop-back" id="shopBack">← Назад</button>
+        <div class="gems"><svg><use href="#i-gem"/></svg><span id="shopGems">0</span><button class="ad-small" id="adGems"><svg><use href="#i-play"/></svg><span class="offer" id="adGemsText"></span><span class="none">Реклама недоступна</span></button></div>
+      </div>
+      <div class="showcase" id="showcase"></div>
+      <div class="shop-item"><span class="shop-name" id="shopName"></span><span class="shop-rarity" id="shopRarity"></span></div>
+      <div class="tabs">
+        <button data-tab="ball">Шар</button>
+        <button data-tab="track">Трасса</button>
+        <button data-tab="trail">След</button>
+        <button data-tab="sky">Космос</button>
+      </div>
+      <div class="cards" id="shopList"></div>
+      <button class="shop-action" id="shopAction"></button>
+      <button class="try-all" id="tryAll"></button>
+    </section>
+
+    <div id="error" hidden>Не найден файл lib/three.min.js — без него игра не запустится.</div>
+  </main>
+
+  <script>window.SR_PLATFORM = "web";</script>
+  <script src="lib/three.min.js?v=a13f10ad"></script>
+  <script src="js/config.js?v=8d4545be"></script>
+  <script src="js/obstacles.js?v=623fd438"></script>
+  <script src="js/sim.js?v=42ce6ceb"></script>
+  <script src="js/i18n.js?v=956b7336"></script>
+  <script src="js/platform.js?v=store1"></script>
+  <script src="js/shop.js?v=56343896"></script>
+  <script src="js/skins.js?v=9c9dcd26"></script>
+  <script src="js/shop-ui.js?v=f99713fe"></script>
+  <script src="js/looks.js?v=a42c7d04"></script>
+  <script src="js/fx.js?v=d434d46d"></script>
+  <script src="js/collision.js?v=e6839314"></script>
+  <script src="js/sky.js?v=dd486416"></script>
+  <script src="js/render.js?v=cb4560d7"></script>
+  <script src="js/main.js?v=ca8c9af1"></script>
+</body>
+</html>

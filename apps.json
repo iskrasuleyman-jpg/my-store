@@ -2,6 +2,44 @@
   "store": "Мой магазин",
   "apps": [
     {
+      "id": "rush-time",
+      "name": "Rush Time",
+      "tagline": "Тапни вовремя",
+      "category": "Аркады",
+      "description": "Стрелка бежит по циферблату. Тапни, когда она внутри своей цветной зоны. С каждым уровнем стрелок и хаоса больше. Есть награды, магазин тем и циферблатов, музыка. Языки: русский, английский, узбекский.",
+      "featured": true,
+      "icon": "icons/rush-time.jpg",
+      "screenshots": [
+        "shots/rush-time-1.jpg",
+        "shots/rush-time-2.jpg"
+      ],
+      "version": "1.3.0",
+      "size": "15 МБ",
+      "apk": "apk/rush-time.apk",
+      "web": "games/rush-time/",
+      "type": "game",
+      "art": "50% 45%"
+    },
+    {
+      "id": "space-runner",
+      "type": "game",
+      "name": "Space Runner",
+      "tagline": "Катись сквозь космос",
+      "category": "Раннеры и гонки",
+      "description": "Шар катится по трубе в открытом космосе и разгоняется. Тап: прыжок через препятствие. Свайп: поворот трубы. Каждые 75 метров появляется новый вид препятствий: лазеры, люки, метеоры, телепорты. Собирай кристаллы и открывай новые шары, трассы, следы и виды космоса.",
+      "featured": true,
+      "art": "50% 66%",
+      "icon": "icons/space-runner.jpg",
+      "screenshots": [
+        "shots/space-runner-1.jpg",
+        "shots/space-runner-2.jpg"
+      ],
+      "version": "1.0.0",
+      "size": "5,0 МБ",
+      "apk": "apk/space-runner.apk",
+      "web": "games/space-runner/"
+    },
+    {
       "id": "island-towers",
       "name": "Башни острова",
       "tagline": "Защити замок от орды",
@@ -197,24 +235,6 @@
       "size": "0,1 МБ",
       "apk": "apk/blob-arena.apk",
       "web": "games/blob-arena/",
-      "type": "game"
-    },
-    {
-      "id": "rush-time",
-      "name": "Rush Time",
-      "tagline": "Тапни вовремя",
-      "category": "Аркады",
-      "description": "Стрелка бежит по циферблату. Тапни, когда она внутри своей цветной зоны. С каждым уровнем стрелок и хаоса больше. Есть награды, магазин тем и циферблатов, музыка. Языки: русский, английский, узбекский.",
-      "featured": false,
-      "icon": "icons/rush-time.jpg",
-      "screenshots": [
-        "shots/rush-time-1.jpg",
-        "shots/rush-time-2.jpg"
-      ],
-      "version": "1.3.0",
-      "size": "15 МБ",
-      "apk": "apk/rush-time.apk",
-      "web": "games/rush-time/",
       "type": "game"
     },
     {

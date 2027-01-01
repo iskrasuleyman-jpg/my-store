@@ -1,0 +1,893 @@
+@font-face {
+  font-family: "Exo 2";
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/exo-2-cyrillic-600-italic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Exo 2";
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/exo-2-latin-600-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2022, U+2000-206F;
+}
+@font-face {
+  font-family: "Exo 2";
+  font-style: italic;
+  font-weight: 900;
+  font-display: swap;
+  src: url("fonts/exo-2-cyrillic-900-italic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Exo 2";
+  font-style: italic;
+  font-weight: 900;
+  font-display: swap;
+  src: url("fonts/exo-2-latin-900-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2022, U+2000-206F;
+}
+
+:root {
+  --accent: #ff8a3d;
+  --ink: #0d0b1a;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #030309;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  color: #fff;
+  font-family: "Exo 2", "Segoe UI", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 600;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* Кадр вертикальный: на широком экране игра занимает столбец по центру. */
+#app {
+  --u: 1px;
+  position: relative;
+  width: min(100vw, calc(100vh * 447 / 528));
+  width: min(100vw, calc(100dvh * 447 / 528));
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+}
+
+svg {
+  fill: currentColor;
+}
+
+/* ---------- HUD ---------- */
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.stats {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--u) * 16);
+  left: calc(var(--u) * 20);
+}
+
+.stats .label {
+  font-size: calc(var(--u) * 13);
+  letter-spacing: 0.14em;
+  opacity: 0.6;
+}
+
+.stats .value {
+  font-size: calc(var(--u) * 36);
+  font-weight: 900;
+  line-height: 1.15;
+  margin-bottom: calc(var(--u) * 6);
+}
+
+.stats .value.small {
+  font-size: calc(var(--u) * 22);
+}
+
+.gems {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  font-size: calc(var(--u) * 22);
+  font-weight: 900;
+}
+
+.gems svg {
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
+  fill: #5dffe0;
+}
+
+.stats .gems {
+  margin-top: calc(var(--u) * 8);
+}
+
+.screen > .gems {
+  justify-content: center;
+  font-size: calc(var(--u) * 18);
+}
+
+.start-gems {
+  top: calc(13% + var(--u) * 196);
+}
+
+.over-gems {
+  top: calc(12% + var(--u) * 332);
+}
+
+/* ---------- кнопки ---------- */
+.round {
+  --size: 62;
+  width: calc(var(--u) * var(--size));
+  height: calc(var(--u) * var(--size));
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.36);
+  position: relative;
+  pointer-events: auto;
+  transition: transform 0.08s ease-out;
+}
+
+.round:active {
+  transform: scale(0.93);
+}
+
+.round svg {
+  width: 52%;
+  height: 52%;
+}
+
+.round.big {
+  --size: 126;
+}
+
+.round.primary {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.round.light {
+  background: #fff;
+  color: var(--ink);
+}
+
+.toggle.off svg {
+  opacity: 0.4;
+}
+
+.toggle.off::after {
+  content: "";
+  position: absolute;
+  width: 62%;
+  height: calc(var(--u) * 4);
+  border-radius: 99px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+
+.pause-button {
+  --size: 52;
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--u) * 16);
+  right: calc(var(--u) * 16);
+}
+
+/* ---------- экраны меню ---------- */
+.screen {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  animation: appear 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.screen.dim {
+  background: rgba(3, 3, 9, 0.45);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* Всё на экране меню позиционируется по высоте кадра, по центру по ширине. */
+.screen > * {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  white-space: nowrap;
+}
+
+#start {
+  cursor: pointer;
+}
+
+.title {
+  top: 13%;
+  font-size: calc(var(--u) * 82);
+  font-weight: 900;
+  line-height: 0.95;
+}
+
+.title span {
+  display: block;
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.best {
+  top: calc(13% + var(--u) * 168);
+  font-size: calc(var(--u) * 16);
+  letter-spacing: 0.18em;
+  opacity: 0.65;
+}
+
+.hint {
+  top: 58%;
+  font-size: calc(var(--u) * 19);
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 24);
+}
+
+.row.bottom {
+  bottom: calc(env(safe-area-inset-bottom) + var(--u) * 46);
+}
+
+.heading {
+  top: 15%;
+  font-size: calc(var(--u) * 50);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+}
+
+.sub {
+  font-size: calc(var(--u) * 17);
+  opacity: 0.75;
+}
+
+#pauseDistance {
+  top: calc(15% + var(--u) * 68);
+}
+
+#continueButton {
+  top: calc(15% + var(--u) * 100);
+  width: calc(var(--u) * 132);
+  height: calc(var(--u) * 132);
+}
+
+.over-header {
+  top: 12%;
+  font-size: calc(var(--u) * 18);
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  color: var(--accent);
+}
+
+.score {
+  top: calc(12% + var(--u) * 44);
+  font-size: calc(var(--u) * 100);
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+#overBest {
+  top: calc(12% + var(--u) * 152);
+}
+
+#overRestartButton {
+  top: calc(12% + var(--u) * 198);
+  width: calc(var(--u) * 120);
+  height: calc(var(--u) * 120);
+}
+
+.screen > .round:active {
+  transform: scale(0.93);
+}
+
+/* Кнопки «за рекламу» */
+.ad,
+.ad-small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 7);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 900;
+}
+
+.ad {
+  width: calc(var(--u) * 320);
+  height: calc(var(--u) * 48);
+  font-size: calc(var(--u) * 17);
+}
+
+.ad-small {
+  margin-left: calc(var(--u) * 8);
+  padding: calc(var(--u) * 5) calc(var(--u) * 12);
+  font-size: calc(var(--u) * 14);
+}
+
+.ad svg,
+.ad-small svg,
+.gems .ad-small svg {
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  fill: currentColor;
+}
+
+.ad .none,
+.ad-small .none,
+.failed .offer,
+.failed svg {
+  display: none;
+}
+
+.failed .none {
+  display: inline !important;
+}
+
+.test-ad {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #14141f;
+  font-size: calc(var(--u) * 24);
+}
+
+/* ---------- обучение ---------- */
+#tutorial {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  pointer-events: none; /* жесты проходят сквозь подсказки к игре */
+}
+
+#prompt {
+  position: absolute;
+  top: 19%;
+  left: calc(var(--u) * 24);
+  right: calc(var(--u) * 24);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+#prompt.visible {
+  opacity: 1;
+}
+
+.prompt-title {
+  font-size: calc(var(--u) * 36);
+  font-weight: 900;
+  color: var(--accent);
+}
+
+.prompt-text {
+  margin-top: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 19);
+  line-height: 1.3;
+}
+
+.prompt-keys {
+  margin-top: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 13);
+  opacity: 0.55;
+}
+
+/* «палец»: пульсирует для тапа, ездит из стороны в сторону для свайпа */
+#gesture {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 92);
+}
+
+#gesture span {
+  display: none;
+  width: calc(var(--u) * 54);
+  height: calc(var(--u) * 54);
+  margin-left: calc(var(--u) * -27);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+#gesture.jump span {
+  display: block;
+  animation: tap 0.9s ease-out infinite;
+}
+
+#gesture.rotate span {
+  display: block;
+  animation: swipe 1.6s ease-in-out infinite;
+}
+
+#gesture.rotate::before,
+#gesture.rotate::after {
+  position: absolute;
+  top: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 30);
+}
+
+#gesture.rotate::before {
+  content: "←";
+  right: calc(var(--u) * 110);
+}
+
+#gesture.rotate::after {
+  content: "→";
+  left: calc(var(--u) * 110);
+}
+
+@keyframes tap {
+  0% {
+    transform: scale(0.75);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.6);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 calc(var(--u) * 30) rgba(255, 255, 255, 0);
+  }
+}
+
+@keyframes swipe {
+  0%,
+  100% {
+    transform: translateX(calc(var(--u) * -70));
+  }
+  50% {
+    transform: translateX(calc(var(--u) * 70));
+  }
+}
+
+.skip,
+.how {
+  background: transparent;
+  font-size: calc(var(--u) * 15);
+  opacity: 0.65;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  padding: calc(var(--u) * 8) calc(var(--u) * 14);
+}
+
+.skip {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + var(--u) * 24);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.how {
+  top: calc(58% + var(--u) * 36);
+  width: calc(var(--u) * 160);
+}
+
+#error {
+  position: absolute;
+  inset: auto 24px 40% 24px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #3a1016;
+  text-align: center;
+}
+
+/* ---------- кнопки магазина и продолжения ---------- */
+.shop-open {
+  width: calc(var(--u) * 180);
+  height: calc(var(--u) * 46);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: calc(var(--u) * 18);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+#start .shop-open {
+  top: calc(58% + var(--u) * 82);
+}
+
+#over .shop-open {
+  top: calc(12% + var(--u) * 368);
+}
+
+.continue-gems {
+  bottom: calc(env(safe-area-inset-bottom) + var(--u) * 80);
+  width: calc(var(--u) * 320);
+  height: calc(var(--u) * 52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 8);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: calc(var(--u) * 17);
+  font-weight: 900;
+}
+
+.continue-gems svg {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+}
+
+.continue-gems:disabled {
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: calc(var(--u) * 14);
+  cursor: default;
+}
+
+/* ---------- магазин: сверху живая витрина (сама игра), снизу карточки ---------- */
+.screen.shop {
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 9);
+  padding: calc(env(safe-area-inset-top) + var(--u) * 14) calc(var(--u) * 16)
+    calc(env(safe-area-inset-bottom) + var(--u) * 8);
+}
+
+.screen.shop > * {
+  position: static;
+  flex: none;
+  margin: 0;
+}
+
+.shop-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.shop-back {
+  padding: calc(var(--u) * 7) calc(var(--u) * 16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: calc(var(--u) * 16);
+}
+
+.screen.shop > .showcase {
+  flex: 1 1 0;
+}
+
+.shop-item {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: calc(var(--u) * 10);
+  width: 100%;
+}
+
+/* Затемнение под карточками, чтобы трасса под ними не мешала. */
+.screen.shop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, transparent 36%, rgba(3, 3, 9, 0.93) 50%);
+}
+
+.shop-name {
+  font-size: calc(var(--u) * 26);
+  font-weight: 900;
+}
+
+.shop-rarity {
+  font-size: calc(var(--u) * 15);
+}
+
+.tabs {
+  display: flex;
+  gap: calc(var(--u) * 8);
+}
+
+.tabs button {
+  width: calc(var(--u) * 97);
+  padding: calc(var(--u) * 7) 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: calc(var(--u) * 16);
+}
+
+.tabs button.active {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 900;
+}
+
+.screen.shop > .cards {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: calc(var(--u) * 8);
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 4) calc(var(--u) * 4) calc(var(--u) * 6);
+  border: calc(var(--u) * 2) solid transparent;
+  border-bottom-color: var(--rarity);
+  border-radius: calc(var(--u) * 12);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.card.shown {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.card-picture {
+  width: 100%;
+  aspect-ratio: 200 / 156;
+  border-radius: calc(var(--u) * 7);
+}
+
+.card-state {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 13);
+  font-weight: 900;
+}
+
+.card-state svg {
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 11);
+  fill: #5dffe0;
+}
+
+.shop-action {
+  width: calc(var(--u) * 320);
+  height: calc(var(--u) * 50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 8);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: calc(var(--u) * 19);
+  font-weight: 900;
+}
+
+.shop-action svg {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+}
+
+/* Нельзя купить: полоска показывает, сколько уже накоплено. */
+.shop-action:disabled {
+  background: linear-gradient(to right, rgba(93, 255, 224, 0.3) var(--done), rgba(255, 255, 255, 0.14) var(--done));
+  color: rgba(255, 255, 255, 0.85);
+  font-size: calc(var(--u) * 16);
+  cursor: default;
+}
+
+.try-all {
+  background: transparent;
+  font-size: calc(var(--u) * 12);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  opacity: 0.6;
+}
+
+/* ---------- экран проигрыша: столбец, поэтому элементы не наезжают друг на друга ---------- */
+#over {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  padding: calc(env(safe-area-inset-top) + 11vh) 0 calc(env(safe-area-inset-bottom) + var(--u) * 22);
+}
+
+#over > * {
+  position: static;
+  flex: none;
+  margin: 0;
+}
+
+#over > .shop-open {
+  margin-bottom: auto; /* кнопки продолжения прижаты к низу */
+}
+
+/* Невысокий кадр: компьютер, планшет, широкий телефон. */
+@media (min-aspect-ratio: 447/700) {
+  #over {
+    gap: calc(var(--u) * 7);
+    padding-top: calc(env(safe-area-inset-top) + var(--u) * 20);
+  }
+
+  #over > .score {
+    line-height: 1;
+  }
+
+  #overRestartButton {
+    width: calc(var(--u) * 96);
+    height: calc(var(--u) * 96);
+  }
+
+  .hint {
+    top: 55%;
+  }
+
+  .how {
+    top: calc(55% + var(--u) * 28);
+  }
+
+  #start .shop-open {
+    top: calc(55% + var(--u) * 66);
+  }
+}
+
+/* ---------- громкость звуков и музыки ---------- */
+.mixer {
+  bottom: calc(env(safe-area-inset-bottom) + var(--u) * 10);
+  width: calc(var(--u) * 360);
+  cursor: default;
+}
+
+#pause .row.bottom {
+  bottom: calc(env(safe-area-inset-bottom) + var(--u) * 106);
+}
+
+.volume {
+  height: calc(var(--u) * 42);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  font-size: calc(var(--u) * 15);
+}
+
+.volume .round {
+  --size: 36;
+  flex: none;
+}
+
+.volume .toggle.off::after {
+  height: calc(var(--u) * 3);
+}
+
+.volume span {
+  width: 3.8em;
+  text-align: left;
+}
+
+.volume output {
+  width: 3em;
+  text-align: right;
+}
+
+.volume input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.volume input::-webkit-slider-runnable-track {
+  height: calc(var(--u) * 6);
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), rgba(255, 255, 255, 0.3) var(--fill, 0%));
+}
+
+.volume input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: calc(var(--u) * 22);
+  height: calc(var(--u) * 22);
+  margin-top: calc(var(--u) * -8);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.volume input::-moz-range-track {
+  height: calc(var(--u) * 6);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.volume input::-moz-range-progress {
+  height: calc(var(--u) * 6);
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+.volume input::-moz-range-thumb {
+  width: calc(var(--u) * 22);
+  height: calc(var(--u) * 22);
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}

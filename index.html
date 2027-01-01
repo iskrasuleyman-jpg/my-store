@@ -110,7 +110,7 @@ function home() {
   root.append(el("div", { className: "rail" }, ...data.apps.filter(a => a.featured).map(a =>
     el("button", { className: "feat", onclick: () => go(a.id) },
       el("b", { textContent: a.name }), el("span", { textContent: a.tagline }),
-      el("img", { className: "art", src: a.screenshots[0], alt: "" })))));
+      el("img", { className: "art", src: a.screenshots[0], alt: "", style: "object-position:" + (a.art || "50% 42%") })))));
   const games = data.apps.filter(a => a.type === "game");
   const groups = [["Приложения", data.apps.filter(a => a.type === "app")], ...[...new Set(games.map(a => a.category))].map(c => [c, games.filter(a => a.category === c)])];
   for (const [c, list] of groups) {

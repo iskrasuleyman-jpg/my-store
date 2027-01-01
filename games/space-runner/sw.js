@@ -1,0 +1,3 @@
+const NAME = "space-runner-eeb67809c7";
+const FILES = ["./", "audio/cosmic-orbit.mp3", "audio/crash.mp3", "audio/gem.mp3", "audio/jump.mp3", "audio/rotate.mp3", "fonts/exo-2-cyrillic-600-italic.woff2", "fonts/exo-2-cyrillic-900-italic.woff2", "fonts/exo-2-latin-600-italic.woff2", "fonts/exo-2-latin-900-italic.woff2", "img/ball.webp", "img/sky.webp", "img/track.webp", "img/trail.webp", "js/collision.js", "js/config.js", "js/fx.js", "js/i18n.js", "js/looks.js", "js/main.js", "js/obstacles.js", "js/platform.js", "js/render.js", "js/shop-ui.js", "js/shop.js", "js/sim.js", "js/skins.js", "js/sky.js", "lib/three.min.js", "manifest.webmanifest", "style.css"];
+importScripts("../../sw-core.js");
