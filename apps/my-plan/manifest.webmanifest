@@ -1,0 +1,16 @@
+{
+ "name": "Мой план",
+ "short_name": "Мой план",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f2f2f7",
+ "theme_color": "#f2f2f7",
+ "icons": [
+  {
+   "src": "../../icons/my-plan.jpg",
+   "sizes": "256x256",
+   "type": "image/jpeg"
+  }
+ ]
+}

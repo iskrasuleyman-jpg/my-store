@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Три города: мозаика времён</title>
 <link href="https://fonts.googleapis.com/css2?family=Forum&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
 <style>
 /* 3D-город на весь экран, поверх него тонкий интерфейс из тёмного лака и золота. Тема одна. */
 :root{
@@ -87,6 +87,7 @@ button.ghost{background:var(--plate);color:var(--ink);box-shadow:0 0 0 1px #f0c0
 }
 @media (prefers-reduced-motion:reduce){.tile img{animation:none!important}.tile,.tile img{transition-duration:.01s}}
 </style>
+<!--pwa--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../../icons/three-cities.jpg"><meta name="apple-mobile-web-app-title" content="Три города"><meta name="apple-mobile-web-app-capable" content="yes"><script src="../../pwa.js" defer></script><!--/pwa-->
 </head>
 <body>
 <canvas id="city" aria-label="Трёхмерный город, его можно вращать"></canvas>

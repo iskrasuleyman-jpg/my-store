@@ -1,0 +1,16 @@
+{
+ "name": "Blob Arena",
+ "short_name": "Blob Arena",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#000000",
+ "theme_color": "#000000",
+ "icons": [
+  {
+   "src": "../../icons/blob-arena.jpg",
+   "sizes": "256x256",
+   "type": "image/jpeg"
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+const NAME = "three-cities-16c1274341";
+const FILES = ["./", "buildings.js", "city.js", "gems.js", "lib/LICENSE", "lib/jsm/controls/OrbitControls.js", "lib/jsm/postprocessing/EffectComposer.js", "lib/jsm/postprocessing/MaskPass.js", "lib/jsm/postprocessing/OutputPass.js", "lib/jsm/postprocessing/Pass.js", "lib/jsm/postprocessing/ShaderPass.js", "lib/jsm/postprocessing/UnrealBloomPass.js", "lib/jsm/shaders/CopyShader.js", "lib/jsm/shaders/LuminosityHighPassShader.js", "lib/jsm/shaders/OutputShader.js", "lib/jsm/utils/BufferGeometryUtils.js", "lib/three.module.js", "manifest.webmanifest", "materials.js"];
+importScripts("../../sw-core.js");

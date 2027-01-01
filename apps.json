@@ -1,5 +1,5 @@
 {
-  "store": "Мои игры",
+  "store": "Мой магазин",
   "apps": [
     {
       "id": "island-towers",
@@ -13,10 +13,11 @@
         "shots/island-towers-1.jpg",
         "shots/island-towers-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/island-towers/"
+      "version": "1.0.0",
+      "size": "0,4 МБ",
+      "apk": "apk/island-towers.apk",
+      "web": "games/island-towers/",
+      "type": "game"
     },
     {
       "id": "iznanka",
@@ -30,10 +31,11 @@
         "shots/iznanka-1.jpg",
         "shots/iznanka-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/iznanka/"
+      "version": "1.0.0",
+      "size": "0,3 МБ",
+      "apk": "apk/iznanka.apk",
+      "web": "games/iznanka/",
+      "type": "game"
     },
     {
       "id": "tycoon",
@@ -47,10 +49,11 @@
         "shots/tycoon-1.jpg",
         "shots/tycoon-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/tycoon/"
+      "version": "1.0.0",
+      "size": "0,4 МБ",
+      "apk": "apk/tycoon.apk",
+      "web": "games/tycoon/",
+      "type": "game"
     },
     {
       "id": "ridge-racers",
@@ -64,10 +67,11 @@
         "shots/ridge-racers-1.jpg",
         "shots/ridge-racers-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/ridge-racers/"
+      "version": "1.0.0",
+      "size": "0,3 МБ",
+      "apk": "apk/ridge-racers.apk",
+      "web": "games/ridge-racers/",
+      "type": "game"
     },
     {
       "id": "glazastik",
@@ -81,27 +85,29 @@
         "shots/glazastik-1.jpg",
         "shots/glazastik-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/glazastik/"
+      "version": "1.0.0",
+      "size": "0,2 МБ",
+      "apk": "apk/glazastik.apk",
+      "web": "games/glazastik/",
+      "type": "game"
     },
     {
       "id": "three-cities",
       "name": "Три города",
       "tagline": "Три в ряд и города в 3D",
       "category": "Головоломки",
-      "description": "Собирай самоцветы, находи артефакты и восстанавливай разрушенные города Востока, Византии и Рима. Город можно вращать. Игре нужен интернет для загрузки 3D.",
+      "description": "Собирай самоцветы, находи артефакты и восстанавливай разрушенные города Востока, Византии и Рима. Город можно вращать.",
       "featured": false,
       "icon": "icons/three-cities.jpg",
       "screenshots": [
         "shots/three-cities-1.jpg",
         "shots/three-cities-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/three-cities/"
+      "version": "1.0.0",
+      "size": "0,3 МБ",
+      "apk": "apk/three-cities.apk",
+      "web": "games/three-cities/",
+      "type": "game"
     },
     {
       "id": "dark-maze",
@@ -115,10 +121,11 @@
         "shots/dark-maze-1.jpg",
         "shots/dark-maze-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/dark-maze/"
+      "version": "1.0.0",
+      "size": "0,1 МБ",
+      "apk": "apk/dark-maze.apk",
+      "web": "games/dark-maze/",
+      "type": "game"
     },
     {
       "id": "conveyor-kitchen",
@@ -132,10 +139,11 @@
         "shots/conveyor-kitchen-1.jpg",
         "shots/conveyor-kitchen-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/conveyor-kitchen/"
+      "version": "1.0.0",
+      "size": "0,1 МБ",
+      "apk": "apk/conveyor-kitchen.apk",
+      "web": "games/conveyor-kitchen/",
+      "type": "game"
     },
     {
       "id": "shift-land",
@@ -149,10 +157,11 @@
         "shots/shift-land-1.jpg",
         "shots/shift-land-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/shift-land/"
+      "version": "1.0.0",
+      "size": "0,2 МБ",
+      "apk": "apk/shift-land.apk",
+      "web": "games/shift-land/",
+      "type": "game"
     },
     {
       "id": "build-road",
@@ -166,10 +175,11 @@
         "shots/build-road-1.jpg",
         "shots/build-road-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/build-road/"
+      "version": "1.0.0",
+      "size": "0,1 МБ",
+      "apk": "apk/build-road.apk",
+      "web": "games/build-road/",
+      "type": "game"
     },
     {
       "id": "blob-arena",
@@ -183,27 +193,86 @@
         "shots/blob-arena-1.jpg",
         "shots/blob-arena-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/blob-arena/"
+      "version": "1.0.0",
+      "size": "0,1 МБ",
+      "apk": "apk/blob-arena.apk",
+      "web": "games/blob-arena/",
+      "type": "game"
     },
     {
       "id": "rush-time",
       "name": "Rush Time",
       "tagline": "Тапни вовремя",
       "category": "Аркады",
-      "description": "Стрелка бежит по циферблату. Тапни, когда она внутри цветной зоны. Просто начать, трудно остановиться.",
+      "description": "Стрелка бежит по циферблату. Тапни, когда она внутри своей цветной зоны. С каждым уровнем стрелок и хаоса больше. Есть награды, магазин тем и циферблатов, музыка. Языки: русский, английский, узбекский.",
       "featured": false,
       "icon": "icons/rush-time.jpg",
       "screenshots": [
         "shots/rush-time-1.jpg",
         "shots/rush-time-2.jpg"
       ],
-      "version": "",
-      "size": "",
-      "apk": "",
-      "web": "games/rush-time/"
+      "version": "1.3.0",
+      "size": "15 МБ",
+      "apk": "apk/rush-time.apk",
+      "web": "games/rush-time/",
+      "type": "game"
+    },
+    {
+      "id": "my-plan",
+      "type": "app",
+      "name": "Мой план",
+      "tagline": "Деньги и цели по месяцам",
+      "category": "Финансы",
+      "description": "Доходы и расходы по месяцам, большие цели и подарки близким в одном плане. Меняешь одну цифру, и приложение сразу пересчитывает, сколько останется к любому месяцу. Суммы в миллионах сум и долларах. Данные хранятся только на твоём телефоне, поэтому время от времени сохраняй копию в настройках.",
+      "featured": true,
+      "bg": "#f2f2f7",
+      "icon": "icons/my-plan.jpg",
+      "screenshots": [
+        "shots/my-plan-1.jpg",
+        "shots/my-plan-2.jpg"
+      ],
+      "version": "1.0.0",
+      "size": "0,1 МБ",
+      "apk": "apk/my-plan.apk",
+      "web": "apps/my-plan/"
+    },
+    {
+      "id": "hero-path",
+      "type": "app",
+      "name": "Hero Path",
+      "tagline": "Привычки как ролевая игра",
+      "category": "Саморазвитие",
+      "description": "Реальные дела прокачивают героя: чтение, отжимания, учёба, проекты. Выбери Путь, выполняй задания, меняй методики вроде мандалы Отани и следи за прогрессом. Внутри есть чтение книг, дневник с голосовым вводом и финансы. Данные хранятся только на твоём телефоне.",
+      "featured": false,
+      "bg": "#eceef0",
+      "icon": "icons/hero-path.jpg",
+      "screenshots": [
+        "shots/hero-path-1.jpg",
+        "shots/hero-path-2.jpg"
+      ],
+      "version": "1.0.0",
+      "size": "37 МБ",
+      "apk": "apk/hero-path.apk",
+      "web": "apps/hero-path/"
+    },
+    {
+      "id": "ton",
+      "type": "app",
+      "name": "Тон и черта",
+      "tagline": "Китайский по частям",
+      "category": "Образование",
+      "description": "Китайский на русском языке: слова с повторениями вовремя, тоны, письмо иероглифов по чертам, диалоги и тексты с подсказками. Можно учить всё понемногу или выбрать разговор, чтение, деловой язык или экзамен HSK.",
+      "featured": false,
+      "bg": "#c8102e",
+      "icon": "icons/ton.jpg",
+      "screenshots": [
+        "shots/ton-1.jpg",
+        "shots/ton-2.jpg"
+      ],
+      "version": "1.0.0",
+      "size": "0,2 МБ",
+      "apk": "apk/ton.apk",
+      "web": "apps/ton/"
     }
   ]
 }

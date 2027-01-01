@@ -74,6 +74,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 }
 @media(pointer:coarse){#keys{display:none}#toast{bottom:112px}}
 </style>
+<!--pwa--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../../icons/iznanka.jpg"><meta name="apple-mobile-web-app-title" content="Изнанка"><meta name="apple-mobile-web-app-capable" content="yes"><script src="../../pwa.js" defer></script><!--/pwa-->
 </head>
 <body>
 <canvas id="c" aria-label="Игровое поле"></canvas>
@@ -104,7 +105,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="over" hidden><h2>Оно догнало</h2><div id="score" class="big"></div><div id="rec"></div><button class="play" id="bAgain">Ещё раз</button><button class="ghost" id="bMenu">Выбрать уровень</button></div>
 <div class="fill" id="fade"><div id="fN1"></div><div id="fN2" class="big"></div><div id="fN3"></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/three.min.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/view.js"></script>

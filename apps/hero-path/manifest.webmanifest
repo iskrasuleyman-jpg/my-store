@@ -1,0 +1,16 @@
+{
+ "name": "Hero Path",
+ "short_name": "Hero Path",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#eceef0",
+ "theme_color": "#eceef0",
+ "icons": [
+  {
+   "src": "../../icons/hero-path.jpg",
+   "sizes": "256x256",
+   "type": "image/jpeg"
+  }
+ ]
+}

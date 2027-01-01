@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Мои игры</title>
+<title>Мой магазин</title>
 <script src="https://telegram.org/js/telegram-web-app.js" async></script>
 <style>
 :root{--bg:#fff;--ink:#000;--soft:#6c6c72;--line:#dcdce0;--fill:#eeeef2;--act:#0066d6;--bar:rgba(250,250,252,.88);--sb:env(safe-area-inset-bottom,0px)}
@@ -55,7 +55,7 @@ a.get{display:inline-grid;place-items:center;text-decoration:none}
 .facts div{flex:1;text-align:center;padding:0 6px}.facts div+div{border-left:1px solid var(--line)}
 .facts dt{color:var(--soft);font-size:12px}.facts dd{margin:0;font-weight:600;font-size:15px;line-height:1.25}
 .shots img{height:min(460px,62vh);aspect-ratio:390/760;border-radius:20px;background:var(--fill);box-shadow:0 0 0 1px var(--line)}
-.txt{padding:20px;max-width:68ch}.txt h2{margin:20px 0 6px}
+.txt{padding:20px;max-width:68ch}.txt h2{margin:20px 0 6px}.txt .soft{color:var(--soft);font-size:14px;margin-top:10px}
 .play{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:#000}
 .play header{display:flex;align-items:center;gap:12px;color:#fff;padding:0 16px;padding-top:env(safe-area-inset-top,0px);min-height:44px}
 .play header button{min-height:44px;color:#4aa3ff;font-size:17px}.in-tg .play header{display:none}
@@ -81,16 +81,20 @@ function el(tag, props, ...kids) {
 const go = p => { location.hash = "/" + p; };
 const icon = a => el("img", { className: "icon", src: a.icon, alt: "", loading: "lazy" });
 
+const verb = a => a.type === "app" ? "Открыть" : "Играть";
+
 // Главная кнопка: играть, если есть веб-версия, иначе скачать APK
 function action(a, main) {
   const cls = "get" + (main ? " main" : "");
-  if (a.web) return el("button", { className: cls, textContent: "Играть", ariaLabel: "Играть: " + a.name, onclick: () => go("play/" + a.id) });
-  if (a.apk && !ios) return download(a, cls);
-  return null;
+  if (a.web) return el("button", { className: cls, textContent: verb(a), ariaLabel: verb(a) + ": " + a.name, onclick: () => go("play/" + a.id) });
+  return download(a, cls);
 }
+// Android скачивает APK, iPhone открывает игру в Safari с подсказкой про экран «Домой»
 function download(a, cls) {
-  const n = el("a", { className: cls, href: a.apk, textContent: "Скачать" });
-  // Телеграм не скачивает файлы внутри себя, поэтому APK открываем в браузере
+  const url = ios ? a.web && a.web + "?install" : a.apk;
+  if (!url) return null;
+  const n = el("a", { className: cls, href: url, textContent: "Скачать", target: ios ? "_blank" : "" });
+  // Телеграм не скачивает файлы внутри себя, поэтому ссылку открываем в браузере
   n.onclick = e => { const t = tg(); if (t) { e.preventDefault(); t.openLink(n.href); } };
   return n;
 }
@@ -107,16 +111,18 @@ function home() {
     el("button", { className: "feat", onclick: () => go(a.id) },
       el("b", { textContent: a.name }), el("span", { textContent: a.tagline }),
       el("img", { className: "art", src: a.screenshots[0], alt: "" })))));
-  for (const c of new Set(data.apps.map(a => a.category))) {
-    const list = data.apps.filter(a => a.category === c), cols = [];
+  const games = data.apps.filter(a => a.type === "game");
+  const groups = [["Приложения", data.apps.filter(a => a.type === "app")], ...[...new Set(games.map(a => a.category))].map(c => [c, games.filter(a => a.category === c)])];
+  for (const [c, list] of groups) {
+    const cols = [];
     for (let i = 0; i < list.length; i += 3) cols.push(el("div", { className: "col" }, ...list.slice(i, i + 3).map(row)));
     if (cols.length === 1) cols[0].style.width = "100%";
     root.append(el("div", { className: "sec" }, el("h2", { textContent: c })), el("div", { className: "rail" }, ...cols));
   }
 }
-function all() {
-  const list = [...data.apps].sort((a, b) => a.name.localeCompare(b.name, "ru"));
-  root.append(el("h1", { textContent: "Все игры" }), el("div", { className: "list" }, ...list.map(row)));
+function catalog(type, title) {
+  const list = data.apps.filter(a => a.type === type).sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  root.append(el("h1", { textContent: title }), el("div", { className: "list" }, ...list.map(row)));
 }
 function search() {
   const out = el("div", { className: "list" });
@@ -125,29 +131,32 @@ function search() {
     const hit = data.apps.filter(a => (a.name + " " + a.tagline + " " + a.category).toLowerCase().includes(q));
     out.replaceChildren(...(hit.length ? hit.map(row) : [el("p", { className: "msg", textContent: "Ничего не нашлось. Попробуй другое слово." })]));
   };
-  const f = el("input", { className: "find", type: "search", placeholder: "Название или жанр", ariaLabel: "Поиск игр", value: query, oninput: () => { query = f.value; show(); } });
+  const f = el("input", { className: "find", type: "search", placeholder: "Название или жанр", ariaLabel: "Поиск игр и приложений", value: query, oninput: () => { query = f.value; show(); } });
   root.append(el("h1", { textContent: "Поиск" }), f, out);
   show();
 }
 function page(a) {
-  const acts = el("div", { className: "acts" }, action(a, true), a.web && a.apk && !ios && download(a, "get"));
+  const acts = el("div", { className: "acts" }, action(a, true), a.web && download(a, "get"));
   if (!acts.children.length) acts.append(el("span", { textContent: a.apk ? "Только для Android" : "Скоро выйдет" }));
-  const facts = [["Жанр", a.category], ["Цена", "Бесплатно"], a.version ? ["Версия", a.version] : ["Установка", a.web ? "Не нужна" : "APK"]];
+  const facts = [["Жанр", a.category], ["Версия", a.version || "1.0"], ios || !a.size ? ["Цена", "Бесплатно"] : ["Размер", a.size]];
   root.append(
     el("button", { className: "back", textContent: "‹ Назад", onclick: () => go(tab) }),
     el("header", { className: "head" }, icon(a), el("div", {}, el("h1", { textContent: a.name }), el("p", { textContent: a.tagline }), acts)),
     el("dl", { className: "facts" }, ...facts.map(([k, v]) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: v })))),
     el("div", { className: "rail shots" }, ...a.screenshots.map((s, i) => el("img", { src: s, alt: `${a.name}, скриншот ${i + 1}` }))),
     el("div", { className: "txt" }, el("p", { textContent: a.description }),
-      a.apk && !ios && el("h2", { textContent: "Как установить APK" }),
-      a.apk && !ios && el("p", { textContent: "Скачай файл и открой его. Если телефон спросит, разреши установку из этого источника и нажми «Установить»." })));
+      el("h2", { textContent: "Как установить" }),
+      el("p", { textContent: ios
+        ? "Нажми «Скачать», страница откроется в Safari. Там нажми «Поделиться» и выбери «На экран „Домой“». Появится иконка, и после первого запуска всё работает без интернета."
+        : "Нажми «Скачать» и открой файл. Если телефон спросит, разреши установку из этого источника и нажми «Установить». Google может предупредить, что приложение не из Play Маркета." }),
+      el("p", { className: "soft", textContent: (a.type === "app" ? "Данные" : "Прогресс") + " в установленной версии и в той, что открывается здесь, хранятся отдельно." })));
 }
 function play(a) {
   root.append(el("div", { className: "play" },
     el("header", {}, el("button", { textContent: "‹ Закрыть", onclick: () => go(a.id) }), el("span", { textContent: a.name })),
     el("iframe", { src: a.web, title: a.name, allow: "autoplay; fullscreen; gamepad; accelerometer; gyroscope" })));
 }
-const ICONS = { "": ["Главная", "M4 11l8-7 8 7v9h-5v-6H9v6H4z"], all: ["Все игры", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"], search: ["Поиск", "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20"] };
+const ICONS = { "": ["Главная", "M4 11l8-7 8 7v9h-5v-6H9v6H4z"], games: ["Игры", "M7 8h10a5 5 0 0 1 4.600 6.800l-.8 2a2.300 2.300 0 0 1-3.900.6L15 15H9l-1.900 2.400a2.300 2.300 0 0 1-3.900-.6l-.8-2A5 5 0 0 1 7 8zM8 10.500v2.600M6.700 11.800h2.600M16 11.800h.01"], apps: ["Приложения", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"], search: ["Поиск", "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20"] };
 function drawTabs() {
   tabs.replaceChildren(...Object.entries(ICONS).map(([k, [name, d]]) => {
     const b = el("button", { onclick: () => go(k) });
@@ -169,7 +178,7 @@ function render() {
   root.replaceChildren();
   if (!app) tab = p in ICONS ? p : "";
   document.title = app ? app.name : data.store;
-  app ? (playing && app.web ? play : page)(app) : { "": home, all, search }[tab]();
+  app ? (playing && app.web ? play : page)(app) : { "": home, games: () => catalog("game", "Игры"), apps: () => catalog("app", "Приложения"), search }[tab]();
   tabs.hidden = playing;
   tabs.style.display = playing ? "none" : "";
   document.body.style.overflow = playing ? "hidden" : "";
