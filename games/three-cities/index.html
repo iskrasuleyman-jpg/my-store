@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Три города: мозаика времён</title>
+<link href="https://fonts.googleapis.com/css2?family=Forum&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+/* 3D-город на весь экран, поверх него тонкий интерфейс из тёмного лака и золота. Тема одна. */
+:root{
+  --lacquer:#1a1026; --plum:#2d1b3d; --gold:#f0c060; --gold-deep:#9a621c; --ink:#fff4dc; --muted:#cdbcc4;
+  --display:"Forum",Georgia,serif; --body:"Manrope",system-ui,sans-serif;
+  --plate:linear-gradient(180deg,#3a2450f2,#1d112cf2); --goldbar:linear-gradient(180deg,#ffe9a6,#f0b445 48%,#c97f22 52%,#efb84e);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--lacquer);color:var(--ink);font:500 15px/1.45 var(--body);user-select:none;-webkit-user-select:none}
+h1,h2{font-family:var(--display);font-weight:400;line-height:1.05;text-wrap:balance}
+button{font:800 14px/1.2 var(--body);color:#3b1d05;background:var(--goldbar);border:0;border-radius:12px;padding:11px 18px;cursor:pointer;box-shadow:0 1px 0 #fff6d0 inset,0 4px 0 #7a4611,0 10px 18px #0007;transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.08)} button:active{transform:translateY(3px)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{filter:grayscale(.8) brightness(.6);cursor:default}
+button.ghost{background:var(--plate);color:var(--ink);box-shadow:0 0 0 1px #f0c06066 inset,0 6px 14px #0006}
+.hidden{display:none!important}
+#city{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;transition:filter .35s,transform .35s}
+#city:active{cursor:grabbing}
+.playing #city{filter:blur(9px) brightness(.5) saturate(1.1);transform:scale(1.05)}
+.shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,#160a22b3,transparent 24%,transparent 68%,#160a22c7)}
+/* карта */
+#map{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:16px}
+#map>*{pointer-events:none} #map button{pointer-events:auto}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:12px}
+.top h2{font-size:clamp(28px,3.6vw,46px);text-shadow:0 2px 12px #000a}
+.top p{max-width:34ch;text-shadow:0 1px 6px #000c;color:#ffeed0}
+.tabs{display:flex;gap:4px;padding:5px;border-radius:16px;background:var(--plate);box-shadow:0 0 0 1px #f0c06055 inset,0 8px 24px #0006}
+.tabs button{background:none;color:var(--muted);box-shadow:none;padding:9px 16px;border-radius:11px}
+.tabs button[aria-pressed="true"]{background:var(--goldbar);color:#3b1d05}
+.tabs button:disabled{filter:none;opacity:.55}
+.menu{display:flex;gap:8px;justify-content:flex-end}.menu button{padding:10px 13px}
+.dock{display:flex;align-items:center;justify-content:center;gap:14px}
+.wallet{display:flex;align-items:center;gap:10px;background:var(--plate);border-radius:14px;padding:8px 16px;box-shadow:0 0 0 1px #f0c06055 inset,0 8px 24px #0006;font-variant-numeric:tabular-nums}
+.wallet b{font:400 28px/1 var(--display);color:var(--gold)} .wallet small{color:var(--muted);display:block;font-size:12px;line-height:1.2}
+.relic{width:26px;height:26px;flex:none;transform:rotate(45deg) scale(.8);border-radius:4px;background:linear-gradient(135deg,#8ff2ee,#12909c 50%,#0b4d7d);box-shadow:0 0 0 2px #ffe08a,0 0 12px #3ed6d899}
+#play{font:400 25px/1 var(--display);padding:17px 34px 18px;border-radius:17px}
+.pin{position:absolute;left:0;top:0;padding:6px 12px 7px;border-radius:11px;font-size:13px;white-space:nowrap;background:var(--plate);color:var(--ink);box-shadow:0 0 0 1px #f0c06066 inset,0 6px 16px #0007;transition:filter .12s;display:flex;align-items:center;gap:8px}
+.pin:active{transform:none}
+.pin::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:#1d112c;border-radius:2px}
+.pin .relic{width:13px;height:13px;box-shadow:0 0 0 1.5px #ffe08a}
+.pin.ready{background:var(--goldbar);color:#3b1d05;box-shadow:0 0 0 1px #fff6d0 inset,0 0 26px #ffcf6bcc}
+.pin.ready::after{background:#e9ab42}
+#toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);background:var(--plate);box-shadow:0 0 0 1px #f0c06066 inset,0 8px 24px #0008;border-radius:12px;padding:10px 18px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
+#toast.on{opacity:1}
+/* уровень */
+#level{position:fixed;inset:0;overflow:auto;padding:12px;display:flex}
+.table{width:min(100%,calc(100dvh - 205px),620px);min-width:290px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}.bar h2{font-size:30px;text-shadow:0 2px 10px #000}.bar button{padding:9px 13px}
+.hud{display:flex;gap:10px}
+.hud>div{background:var(--plate);box-shadow:0 0 0 1px #f0c06055 inset,0 8px 20px #0006;border-radius:14px;padding:6px 16px;display:flex;align-items:center;gap:10px;min-height:56px}
+.goals{flex:1;justify-content:center;flex-wrap:wrap;column-gap:20px!important}
+.goal{display:flex;align-items:center;gap:6px;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}.goal img{width:40px;height:40px;border-radius:6px}.goal .s{width:28px;height:28px}
+#moves{font:400 38px/1 var(--display);color:var(--gold)}
+.frame{padding:11px;border-radius:22px;background:linear-gradient(135deg,#ffe9a6,#b87423 22%,#f4c763 44%,#8a5316 62%,#f0bd58 82%,#fff0b8);box-shadow:0 0 0 2px #4a2708,0 0 0 1px #fff4c488 inset,0 24px 60px #000b}
+#board{position:relative;width:100%;aspect-ratio:1;background:#150c22;border-radius:12px;overflow:hidden;touch-action:none;box-shadow:0 0 0 3px #3b1e08}
+.cell,.tile{position:absolute;left:0;top:0;width:12.5%;height:12.5%}
+.cell{background:linear-gradient(160deg,#38244f,#261739);box-shadow:0 0 0 .5px #0009 inset,0 1px 0 #ffffff12 inset}
+.cell.alt{background:linear-gradient(160deg,#2d1c42,#1f1230)}
+.cell.sand{background:var(--sand) center/100%;box-shadow:0 0 0 1px #5d3514}
+.tile{transition:transform .26s cubic-bezier(.35,1.2,.55,1);cursor:pointer;will-change:transform}
+.tile img{width:100%;height:100%;display:block;pointer-events:none;transition:transform .17s,opacity .17s}
+.tile.sel img{transform:scale(1.14);filter:brightness(1.25) drop-shadow(0 0 7px #fff5c8)}
+.tile.sp img{animation:pulse 1.5s ease-in-out infinite}
+.tile.hint img{animation:wob .8s ease-in-out infinite}
+.tile.gone img{transform:scale(1.35);opacity:0;filter:brightness(2.4)}
+@keyframes pulse{50%{transform:scale(1.07);filter:brightness(1.18)}} @keyframes wob{50%{transform:scale(1.12) rotate(7deg);filter:brightness(1.3)}}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.tools{display:flex;gap:12px;align-items:center;min-height:44px}.tools button{flex:none}.tools span{color:#ffeed0;font-size:14px;text-shadow:0 1px 5px #000}
+#modal,#loading{position:fixed;inset:0;background:#12081dbf;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
+#loading{background:var(--lacquer);font:400 26px var(--display);color:var(--gold);text-align:center}
+#modal .box{background:linear-gradient(180deg,#422a5a,#1d112c);border-radius:22px;padding:30px 28px 26px;max-width:410px;text-align:center;box-shadow:0 0 0 2px var(--gold),0 0 0 7px #1d112c,0 0 0 8px #b87423,0 30px 80px #000}
+#modal h2{font-size:34px;color:var(--gold)} #modal p{margin:12px 0 20px} #modal .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.stars{font-size:50px;line-height:1;color:var(--gold);letter-spacing:8px;text-shadow:0 0 22px #ffb83e,0 3px 0 #7a4611;margin-bottom:8px}
+@media (max-width:760px){
+  #map{padding:12px}.top{grid-template-columns:1fr auto}.top .tabs{grid-column:1/-1;grid-row:1;justify-self:stretch}.top .tabs button{flex:1;padding:9px 4px}.top p{display:none}
+  .pin{font-size:11px;padding:5px 8px;gap:6px}.pin .v{display:none}.hud>div{padding:6px 11px}.goals{column-gap:10px!important}.goal{font-size:15px;gap:3px}.goal img{width:32px;height:32px}.goal .s{width:22px;height:22px}#moves{font-size:32px}#play{font-size:21px;padding:15px 22px}.wallet{padding:8px 12px}.menu button{padding:8px 10px;font-size:12px}.frame{padding:7px;border-radius:16px}.bar h2{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){.tile img{animation:none!important}.tile,.tile img{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<canvas id="city" aria-label="Трёхмерный город, его можно вращать"></canvas>
+<div class="shade"></div>
+<main id="map">
+  <div class="top">
+    <div><h2 id="cityName"></h2><p id="cityText"></p></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="menu"><button class="ghost" id="mute1"></button><button class="ghost" id="reset">Заново</button></div>
+  </div>
+  <div id="pins"></div>
+  <div class="dock">
+    <div class="wallet"><span class="relic"></span><b id="artCount"></b><small id="artLabel"></small></div>
+    <button id="play"></button>
+  </div>
+</main>
+<section id="level" class="hidden">
+  <div class="table">
+    <div class="bar"><button class="ghost" id="back">В город</button><h2 id="lvTitle"></h2><button class="ghost" id="mute2"></button></div>
+    <div class="hud"><div><span>Ходы</span><span id="moves"></span></div><div class="goals" id="goals"></div></div>
+    <div class="frame"><div id="board"></div></div>
+    <div class="tools"><button id="hammer"></button><span id="msg" aria-live="polite"></span></div>
+  </div>
+</section>
+<div id="toast" role="status"></div>
+<div id="modal" class="hidden" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+<div id="loading">Строим город…</div>
+
+<script src="gems.js"></script>
+<script>
+const N = 8, $ = id => document.getElementById(id);
+const TIP = '4 в ряд: молния. Уголок: бомба. 5 в ряд: радужный шар.';
+function gemSVG(t, sp){
+  const k = sp === 'orb' ? 'orb' : t + (sp || '');
+  if(window.GEMS) return `<img src="${GEMS[k]}" alt="" draggable="false">`;
+  return `<img alt="" src="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle cx="4.5" cy="4.5" r="4" fill="${['red','blue','green','orange','purple','cyan','white'][sp==='orb'?6:t]}"/><text x="3" y="6" font-size="4">${({h:'↔',v:'↕',bomb:'✹'})[sp]||''}</text></svg>`)}">`;
+}
+if(window.GEMS) document.documentElement.style.setProperty('--sand', `url(${GEMS.sand})`);
+
+/* порядок зданий совпадает с PLANS в buildings.js */
+const CITIES = [
+ {tab:'Восток', name:'Бирюзовый оазис', artifact:'Изразцы', costs:[3,3,4,5,6], text:'Город на шёлковом пути: лазурные купола, стрельчатые арки, прохлада садов.', done:'Купола снова сияют, караваны возвращаются в оазис.',
+  items:['Караванный базар','Сад с фонтаном','Ворота-пештак','Великий минарет','Мечеть лазурного купола']},
+ {tab:'Византия', name:'Золотая гавань', artifact:'Смальта', costs:[4,4,5,6,7], text:'Приморская столица мозаик: кирпич, мрамор и золотые купола.', done:'Колокола звонят над гаванью, мозаики снова горят золотом.',
+  items:['Стена и башни','Маяк гавани','Акведук','Дворец мозаик','Собор Святой Мудрости']},
+ {tab:'Рим', name:'Мраморный холм', artifact:'Медальоны', costs:[5,5,6,7,8], text:'Вечный город на холме: колонны, арки и красная черепица.', done:'Фонтаны бьют, трибуны шумят: холм вернул себе славу.',
+  items:['Термы','Триумфальная арка','Акведук','Амфитеатр','Храм на холме']}
+];
+
+/* ---------- сохранение ---------- */
+const KEY = 'tri-goroda-v1';
+const fresh = () => ({city:0, art:[0,0,0], built:[[],[],[]], lv:[1,1,1], hammers:3, mute:false});
+let S = fresh();
+try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d) S = Object.assign(fresh(), d); }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+const cityOpen = i => i === 0 || S.built[i-1].length === CITIES[i-1].items.length;
+
+/* ---------- звук ---------- */
+let ac;
+function beep(f, d=.09, delay=0, type='triangle'){
+  if(S.mute) return;
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t+d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d);
+  }catch(e){}
+}
+const fanfare = () => [523,659,784,1047].forEach((f,i)=>beep(f,.25,i*.12));
+
+
+/* ---------- карта города ---------- */
+let shown = -1, pins = [], toastTimer;
+function toast(text){ $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('toast').classList.remove('on'), 2200); }
+function muteLabel(){ $('mute1').textContent = $('mute2').textContent = S.mute ? 'Звук выкл' : 'Звук вкл'; }
+function showCity(){
+  if(!window.City) return;
+  if(shown === S.city) return City.play();
+  $('loading').classList.remove('hidden');
+  // пауза даёт браузеру показать заставку до тяжёлой сборки сцены
+  setTimeout(()=>{
+    try{ City.show(S.city, S.built[S.city]); shown = S.city; }catch(e){ console.error(e); toast('3D не запустилось: включите WebGL в браузере'); }
+    $('loading').classList.add('hidden');
+  }, 60);
+}
+function renderMap(){
+  const c = CITIES[S.city], built = S.built[S.city], art = S.art[S.city];
+  $('tabs').innerHTML = CITIES.map((x,i)=>`<button data-city="${i}" aria-pressed="${i===S.city}" ${cityOpen(i)?'':'disabled title="Сначала восстановите предыдущий город"'}>${x.tab}</button>`).join('');
+  $('cityName').textContent = c.name;
+  $('cityText').textContent = built.length === c.items.length ? c.done : c.text;
+  $('artCount').textContent = art;
+  $('artLabel').innerHTML = `${c.artifact}<br>здания: ${built.length} из ${c.items.length}`;
+  $('play').textContent = `Уровень ${S.lv[S.city]}`;
+  $('pins').innerHTML = c.items.map((n,i)=>built.includes(i) ? '' : `<button class="pin ${art>=c.costs[i]?'ready':''}" data-build="${i}" aria-label="${n}, нужно артефактов: ${c.costs[i]}">${art>=c.costs[i]?'<span class="v">Восстановить:</span>':''}${n}<span class="relic"></span>${c.costs[i]}</button>`).join('');
+  pins = [...$('pins').children]; muteLabel(); showCity();
+}
+function placePins(){
+  for(const p of pins){
+    const q = City.place(+p.dataset.build), w = p.offsetWidth/2 + 8, x = Math.min(innerWidth-w, Math.max(w, q.x)), y = Math.min(innerHeight-130, Math.max(130, q.y));
+    p.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; p.style.visibility = q.on ? '' : 'hidden';
+  }
+}
+addEventListener('city-ready', ()=>{ City.onFrame(placePins); shown = -1; if(!document.body.classList.contains('playing')) showCity(); });
+addEventListener('load', ()=>{ if(!window.City){ $('loading').classList.add('hidden'); toast('3D-город не загрузился. Проверьте интернет и обновите страницу'); } });
+
+function modal(html, buttons){
+  $('box').innerHTML = html + '<div class="row"></div>';
+  buttons.forEach(([label, fn, ghost])=>{
+    const b = document.createElement('button');
+    b.textContent = label; if(ghost) b.className = 'ghost';
+    b.onclick = () => { $('modal').classList.add('hidden'); fn && fn(); };
+    $('box').lastChild.append(b);
+  });
+  $('modal').classList.remove('hidden');
+  $('box').lastChild.firstChild.focus();
+}
+function build(i){
+  const c = CITIES[S.city], cost = c.costs[i], art = S.art[S.city];
+  if(S.built[S.city].includes(i)) return;
+  if(art < cost) return toast(`${c.items[i]}: не хватает артефактов, нужно ещё ${cost-art}`);
+  S.art[S.city] -= cost; S.built[S.city].push(i); S.hammers++;
+  save(); renderMap(); window.City && City.restore(i); fanfare();
+  toast(`${c.items[i]}: восстановлено. Молот +1`);
+  if(S.built[S.city].length === c.items.length){
+    const next = CITIES[S.city+1];
+    setTimeout(()=>modal(`<h2>${c.name} восстановлен</h2><p>${c.done}${next ? ' Открыта новая локация: ' + next.name + '.' : ' Все три города снова живут.'}</p>`,
+      next ? [['Отправиться дальше', ()=>{S.city++; save(); renderMap();}], ['Остаться', null, true]] : [['Прекрасно']]), 5200);
+  }
+}
+
+/* ---------- эффекты поля ---------- */
+const FX = { list:[], on:false };
+function fxAdd(o){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; FX.list.push({age:0, ...o}); if(!FX.on){ FX.on = true; FX.last = performance.now(); requestAnimationFrame(fxFrame); } }
+function burst(t){
+  const rgb = t.t >= 0 && window.GEM_RGB ? GEM_RGB[t.t] : '255,235,170';
+  fxAdd({kind:'flash', x:t.c+.5, y:t.r+.5, rgb, life:.34});
+  for(let i=0;i<9;i++){ const a = Math.random()*6.28, v = 1.4+Math.random()*4; fxAdd({kind:'shard', x:t.c+.5, y:t.r+.5, vx:Math.cos(a)*v, vy:Math.sin(a)*v-1.5, rot:a, w:(Math.random()-.5)*16, s:.05+Math.random()*.11, rgb, life:.45+Math.random()*.4}); }
+}
+function fxFrame(now){
+  const cv = $('fx'); if(!cv || !FX.list.length){ FX.on = false; FX.list = []; cv?.getContext('2d').clearRect(0,0,cv.width,cv.height); return; }
+  const dt = Math.min(.05,(now-FX.last)/1000), g = cv.getContext('2d'), k = cv.width/N; FX.last = now;
+  g.clearRect(0,0,cv.width,cv.height); g.globalCompositeOperation = 'lighter';
+  FX.list = FX.list.filter(o=>(o.age += dt) < o.life);
+  for(const o of FX.list){
+    const p = o.age/o.life, q = 1-p;
+    if(o.kind === 'shard'){ o.x += o.vx*dt; o.y += o.vy*dt; o.vy += 11*dt; o.rot += o.w*dt; g.save(); g.translate(o.x*k,o.y*k); g.rotate(o.rot); g.fillStyle = `rgba(${o.rgb},${q})`; g.beginPath(); g.moveTo(0,-o.s*k); g.lineTo(o.s*k*.6,0); g.lineTo(0,o.s*k); g.lineTo(-o.s*k*.6,0); g.fill(); g.fillStyle = `rgba(255,255,255,${q*.7})`; g.beginPath(); g.moveTo(0,-o.s*k); g.lineTo(o.s*k*.6,0); g.lineTo(0,0); g.fill(); g.restore(); }
+    else if(o.kind === 'flash' || o.kind === 'ring'){ const R = (o.kind==='ring' ? .4+2.6*Math.sqrt(p) : .5+.45*p)*k, r = g.createRadialGradient(o.x*k,o.y*k,o.kind==='ring'?R*.6:0,o.x*k,o.y*k,R); if(o.kind==='ring'){ r.addColorStop(0,'rgba(255,170,60,0)'); r.addColorStop(.75,`rgba(255,215,130,${q})`); r.addColorStop(1,'rgba(255,170,60,0)'); } else { r.addColorStop(0,`rgba(255,255,255,${q*.9})`); r.addColorStop(.35,`rgba(${o.rgb},${q*.7})`); r.addColorStop(1,`rgba(${o.rgb},0)`); } g.fillStyle = r; g.fillRect(o.x*k-R,o.y*k-R,R*2,R*2); }
+    else { const w = .34*q*k, h = o.kind === 'h', c = (h ? o.y : o.x)*k, l = h ? g.createLinearGradient(0,c-w,0,c+w) : g.createLinearGradient(c-w,0,c+w,0); l.addColorStop(0,'rgba(255,180,60,0)'); l.addColorStop(.5,`rgba(255,250,225,${q})`); l.addColorStop(1,'rgba(255,180,60,0)'); g.fillStyle = l; const m = (h ? o.x : o.y)*k, len = Math.min(1,p*4)*N*k; h ? g.fillRect(m-len,c-w,len*2,w*2) : g.fillRect(c-w,m-len,w*2,len*2); }
+  }
+  requestAnimationFrame(fxFrame);
+}
+
+/* ---------- уровень ---------- */
+let G, sand, L, busy, sel, hintTimer, uid = 0, gen = 0;
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+const rnd = n => Math.random()*n|0;
+
+function levelConfig(){
+  // шестой цвет резко усложняет поле, поэтому он только в поздних уровнях Рима
+  const n = S.lv[S.city], types = S.city === 2 && n > 6 ? 6 : 5;
+  const a = (n + S.city) % types, b = (a + 2) % types;
+  const goals = [{t:a, need: Math.min(14 + n*2, 30)}];
+  if(n > 1) goals.push({t:b, need: Math.min(12 + n*2, 28)});
+  const sandCount = n > 2 ? Math.min(8 + (n-3) + S.city*2, 18) : 0;
+  return {n, types, goals, sandCount, moves: 27 - S.city, used:0};
+}
+
+function place(tile, r, c){ tile.r = r; tile.c = c; G[r][c] = tile; tile.el.style.transform = `translate(${c*100}%,${r*100}%)`; }
+function makeTile(t, r, c, fromRow){
+  const el = document.createElement('div'); el.className = 'tile';
+  const tile = {id:++uid, t, sp:null, el};
+  el.innerHTML = gemSVG(t); el.tile = tile;
+  el.style.transform = `translate(${c*100}%,${(fromRow ?? r)*100}%)`;
+  $('board').append(el);
+  if(fromRow != null) el.getBoundingClientRect();
+  place(tile, r, c); return tile;
+}
+function setSpecial(tile, sp){ tile.sp = sp; if(sp === 'orb') tile.t = -1; tile.el.innerHTML = gemSVG(tile.t, sp); tile.el.classList.add('sp'); }
+
+function startLevel(){
+  gen++; L = levelConfig(); busy = false; sel = null;
+  $('map').classList.add('hidden'); $('level').classList.remove('hidden'); document.body.classList.add('playing'); window.City && City.pause();
+  $('lvTitle').textContent = 'Уровень ' + L.n;
+  const board = $('board'); board.innerHTML = '<canvas id="fx"></canvas>'; const fx = $('fx'); fx.width = fx.height = Math.round(board.clientWidth*Math.min(2,devicePixelRatio)); FX.list = [];
+  sand = Array.from({length:N},()=>Array(N).fill(null));
+  const cells = [];
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const d = document.createElement('div'); d.className = 'cell' + ((r+c)%2?' alt':'');
+    d.style.transform = `translate(${c*100}%,${r*100}%)`; board.append(d); cells.push({r,c,d});
+  }
+  // песок ложится снизу вверх
+  cells.slice().sort((a,z)=>(z.r + Math.random()*3) - (a.r + Math.random()*3)).slice(0,L.sandCount)
+    .forEach(x=>{ x.d.classList.add('sand'); sand[x.r][x.c] = x.d; });
+  G = Array.from({length:N},()=>Array(N).fill(null));
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    let t;
+    do{ t = rnd(L.types); }while((c>1 && G[r][c-1].t===t && G[r][c-2].t===t) || (r>1 && G[r-1][c].t===t && G[r-2][c].t===t));
+    makeTile(t, r, c);
+  }
+  if(!findMove()) reshuffle();
+  $('msg').textContent = L.sandCount ? 'Расчистите весь песок. ' + TIP : TIP;
+  hud(); armHint(); scrollTo(0,0);
+}
+
+function sandLeft(){ return sand.flat().filter(Boolean).length; }
+function hud(){
+  $('moves').textContent = L.moves - L.used;
+  $('goals').innerHTML = L.goals.map(g=>`<span class="goal">${gemSVG(g.t)}${g.need > 0 ? g.need : '✔'}</span>`).join('') +
+    (L.sandCount ? `<span class="goal">${window.GEMS ? `<img class="s" src="${GEMS.sand}" alt="Песок">` : 'Песок'}${sandLeft() || '✔'}</span>` : '');
+  $('hammer').textContent = (L.hammerOn ? 'Выберите камень' : 'Молот') + ` (${S.hammers})`;
+  $('hammer').disabled = !S.hammers;
+}
+
+function findRuns(){
+  const runs = [];
+  for(const horiz of [true,false]) for(let a=0;a<N;a++){
+    let start = 0;
+    for(let b=1;b<=N;b++){
+      const at = i => horiz ? G[a][i] : G[i][a];
+      if(b<N && at(b) && at(start) && at(b).t === at(start).t && at(b).t >= 0) continue;
+      if(b-start >= 3) runs.push({horiz, tiles: Array.from({length:b-start},(_,i)=>at(start+i))});
+      start = b;
+    }
+  }
+  return runs;
+}
+function groups(runs){
+  const out = [];
+  for(const run of runs){
+    let g = {tiles:new Set(run.tiles), runs:[run]};
+    for(let i=out.length-1;i>=0;i--) if(run.tiles.some(t=>out[i].tiles.has(t))){
+      out[i].tiles.forEach(t=>g.tiles.add(t)); g.runs.push(...out[i].runs); out.splice(i,1);
+    }
+    out.push(g);
+  }
+  return out;
+}
+
+function area(set, r, c, radius){ for(let y=r-radius;y<=r+radius;y++) for(let x=c-radius;x<=c+radius;x++) G[y]?.[x] && set.add(G[y][x]); }
+function lineOf(set, tile, sp){ for(let i=0;i<N;i++){ const x = sp==='h' ? G[tile.r][i] : G[i][tile.c]; x && set.add(x); } }
+
+async function clearTiles(set, keep = new Map(), combo = 1){
+  // Set растёт во время обхода: так срабатывают цепочки из особых камней
+  for(const t of set){
+    if(t.sp === 'h' || t.sp === 'v'){ lineOf(set, t, t.sp); fxAdd({kind:t.sp, x:t.c+.5, y:t.r+.5, life:.5}); }
+    if(t.sp === 'bomb'){ area(set, t.r, t.c, 1); fxAdd({kind:'ring', x:t.c+.5, y:t.r+.5, life:.5}); }
+    if(t.sp === 'orb'){ const color = rnd(L.types); G.flat().forEach(x=>x && x.t===color && set.add(x)); }
+  }
+  for(const t of set){
+    const g = L.goals.find(g=>g.t===t.t); if(g && g.need>0) g.need--;
+    if(sand[t.r][t.c]){ sand[t.r][t.c].classList.remove('sand'); sand[t.r][t.c] = null; }
+  }
+  beep(330 + combo*70, .14);
+  const removed = [];
+  for(const t of set){
+    if(keep.has(t)){ setSpecial(t, keep.get(t)); beep(880,.2,.05); continue; }
+    burst(t); t.el.classList.add('gone'); G[t.r][t.c] = null; removed.push(t);
+  }
+  hud(); await wait(190);
+  removed.forEach(t=>t.el.remove());
+}
+
+async function fall(){
+  for(let c=0;c<N;c++){
+    let to = N-1;
+    for(let r=N-1;r>=0;r--) if(G[r][c]){ const t = G[r][c]; if(r!==to){ G[r][c] = null; place(t,to,c); } to--; }
+    for(let r=to;r>=0;r--) makeTile(rnd(L.types), r, c, r-to-1);
+  }
+  await wait(270);
+}
+
+async function cascade(swapped = []){
+  const myGen = gen;
+  let combo = 1;
+  while(gen === myGen){
+    const runs = findRuns(); if(!runs.length) break;
+    const all = new Set(), keep = new Map();
+    for(const g of groups(runs)){
+      g.tiles.forEach(t=>all.add(t));
+      const long = Math.max(...g.runs.map(r=>r.tiles.length));
+      const cross = g.runs.some(r=>r.horiz) && g.runs.some(r=>!r.horiz);
+      const sp = long>=5 ? 'orb' : cross ? 'bomb' : long===4 ? (g.runs[0].horiz ? 'v' : 'h') : null;
+      if(sp){
+        const plain = [...g.tiles].filter(t=>!t.sp);
+        const spot = plain.find(t=>swapped.includes(t)) || plain[plain.length>>1];
+        if(spot) keep.set(spot, sp);
+      }
+    }
+    await clearTiles(all, keep, combo);
+    if(gen !== myGen) return;
+    await fall();
+    if(combo === 3) $('msg').textContent = 'Великолепно!';
+    combo++; swapped = [];
+  }
+}
+
+function swapTiles(a, b){ const {r,c} = a; place(a, b.r, b.c); place(b, r, c); }
+
+async function trySwap(a, b){
+  if(busy || Math.abs(a.r-b.r) + Math.abs(a.c-b.c) !== 1) return;
+  const myGen = gen; busy = true; clearHint(); $('msg').textContent = '';
+  swapTiles(a, b); beep(260,.06); await wait(200);
+  if(gen !== myGen) return;
+  const orb = a.sp==='orb' ? a : b.sp==='orb' ? b : null;
+  if(orb){
+    const other = orb===a ? b : a, set = new Set([orb]);
+    G.flat().forEach(x=>{ if(other.sp==='orb' || x.t===other.t) set.add(x); });
+    // цвет берём у соседа, поэтому сам шар гаснет без случайного взрыва
+    orb.sp = null; if(other.sp==='orb') other.sp = null;
+    L.used++; await clearTiles(set, new Map(), 3); await fall(); await cascade();
+  } else if(a.sp && b.sp){
+    const set = new Set([a,b]), bombs = [a,b].filter(t=>t.sp==='bomb').length;
+    if(bombs === 2) area(set, b.r, b.c, 2);
+    else if(bombs === 1) for(let d=-1;d<=1;d++){ for(let i=0;i<N;i++){ G[b.r+d]?.[i] && set.add(G[b.r+d][i]); G[i]?.[b.c+d] && set.add(G[i][b.c+d]); } }
+    else { lineOf(set,b,'h'); lineOf(set,b,'v'); }
+    if(bombs) fxAdd({kind:'ring', x:b.c+.5, y:b.r+.5, life:.7});
+    if(bombs < 2) for(const kind of ['h','v']) fxAdd({kind, x:b.c+.5, y:b.r+.5, life:.6});
+    a.sp = b.sp = null;
+    L.used++; await clearTiles(set, new Map(), 3); await fall(); await cascade();
+  } else if(findRuns().length){
+    L.used++; await cascade([a,b]);
+  } else {
+    swapTiles(a, b); beep(160,.12,0,'sine'); await wait(200);
+  }
+  if(gen === myGen) finishTurn();
+}
+
+async function useHammer(tile){
+  const myGen = gen; busy = true; clearHint();
+  L.hammerOn = false; S.hammers--; save();
+  await clearTiles(new Set([tile])); await fall(); await cascade();
+  if(gen === myGen) finishTurn();
+}
+
+function finishTurn(){
+  hud();
+  if(L.goals.every(g=>g.need<=0) && !sandLeft()) return win();
+  if(L.used >= L.moves) return lose();
+  if(!findMove()){ reshuffle(); $('msg').textContent = 'Ходов не было, камни перемешаны'; }
+  busy = false; armHint();
+}
+
+function win(){
+  const left = (L.moves - L.used) / L.moves, stars = left >= .35 ? 3 : left >= .15 ? 2 : 1;
+  const gain = stars + 1, c = CITIES[S.city];
+  S.art[S.city] += gain; S.lv[S.city]++; save(); fanfare();
+  modal(`<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><h2>Уровень пройден</h2><p>Вы нашли артефакты (${c.artifact.toLowerCase()}): <b>+${gain}</b></p>`,
+    [['В город', toMap], ['Ещё уровень', startLevel, true]]);
+}
+function lose(){
+  modal('<h2>Ходы закончились</h2><p>Город подождёт. Попробуйте ещё раз: жизни здесь не тратятся.</p>', [['Заново', startLevel], ['В город', toMap, true]]);
+}
+function toMap(){ gen++; clearHint(); $('level').classList.add('hidden'); $('map').classList.remove('hidden'); document.body.classList.remove('playing'); renderMap(); scrollTo(0,0); }
+
+function findMove(){
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++) for(const [dr,dc] of [[0,1],[1,0]]){
+    const a = G[r][c], b = G[r+dr]?.[c+dc]; if(!b) continue;
+    if(a.sp==='orb' || b.sp==='orb' || (a.sp && b.sp)) return [a,b];
+    G[r][c] = b; G[r+dr][c+dc] = a;
+    const ok = findRuns().length > 0;
+    G[r][c] = a; G[r+dr][c+dc] = b;
+    if(ok) return [a,b];
+  }
+  return null;
+}
+function reshuffle(){
+  const tiles = G.flat();
+  for(let tries=0;tries<200;tries++){
+    for(let i=tiles.length-1;i>0;i--){ const j = rnd(i+1); [tiles[i],tiles[j]] = [tiles[j],tiles[i]]; }
+    tiles.forEach((t,i)=>place(t, i/N|0, i%N));
+    if(!findRuns().length && findMove()) return;
+  }
+  tiles.forEach(t=>{ if(!t.sp){ t.t = rnd(L.types); t.el.innerHTML = gemSVG(t.t); } });
+}
+function clearHint(){ clearTimeout(hintTimer); document.querySelectorAll('.hint').forEach(e=>e.classList.remove('hint')); }
+function armHint(){ clearHint(); hintTimer = setTimeout(()=>findMove()?.forEach(t=>t.el.classList.add('hint')), 6000); }
+
+/* ---------- ввод: тап-тап или свайп ---------- */
+let down = null;
+function select(t){ sel?.el.classList.remove('sel'); sel = t; t?.el.classList.add('sel'); }
+$('board').addEventListener('pointerdown', e=>{
+  const t = e.target.closest('.tile')?.tile; if(!t || busy) return;
+  e.preventDefault();
+  if(L.hammerOn){ select(null); return useHammer(t); }
+  if(sel && sel!==t && Math.abs(sel.r-t.r)+Math.abs(sel.c-t.c)===1){ const a = sel; select(null); return trySwap(a,t); }
+  select(t); down = {t, x:e.clientX, y:e.clientY};
+});
+addEventListener('pointermove', e=>{
+  if(!down || busy) return;
+  const dx = e.clientX-down.x, dy = e.clientY-down.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy)) < 18) return;
+  const horiz = Math.abs(dx) > Math.abs(dy), a = down.t;
+  const b = G[a.r + (horiz?0:Math.sign(dy))]?.[a.c + (horiz?Math.sign(dx):0)];
+  down = null; select(null); if(b) trySwap(a,b);
+});
+addEventListener('pointerup', ()=>down = null);
+addEventListener('pointercancel', ()=>down = null);
+
+
+$('tabs').onclick = e=>{ const i = e.target.dataset.city; if(i!=null){ S.city = +i; save(); renderMap(); } };
+$('pins').onclick = e=>{ const b = e.target.closest('[data-build]'); if(b) build(+b.dataset.build); };
+$('play').onclick = startLevel;
+$('back').onclick = toMap;
+$('hammer').onclick = ()=>{ if(busy) return; L.hammerOn = !L.hammerOn; select(null); hud(); };
+$('mute1').onclick = $('mute2').onclick = ()=>{ S.mute = !S.mute; save(); muteLabel(); };
+$('reset').onclick = ()=>modal('<h2>Начать заново?</h2><p>Все восстановленные здания и артефакты пропадут.</p>',
+  [['Оставить всё', null], ['Стереть прогресс', ()=>{ S = fresh(); save(); shown = -1; renderMap(); }, true]]);
+
+renderMap();
+if(!S.built[0].length && S.lv[0] === 1) modal('<h2>Город ждёт мастера</h2><p>Пески и время разрушили Бирюзовый оазис. Собирайте самоцветы, находите артефакты и возвращайте здания одно за другим. Город можно вращать.</p>', [['Начать', null]]);
+</script>
+<script type="module" src="city.js"></script>
+</body>
+</html>

@@ -2,17 +2,208 @@
   "store": "Мои игры",
   "apps": [
     {
-      "id": "gravity-sort",
-      "name": "Gravity Sort",
-      "tagline": "Поверни поле, и шарики упадут по-новому",
-      "description": "Головоломка на сортировку с гравитацией. Поворачивай поле, шарики падают вниз, собирай одинаковые цвета вместе.",
-      "color": "#5B2EE5",
-      "icon": "icons/gravity-sort.svg",
-      "screenshots": [],
+      "id": "island-towers",
+      "name": "Башни острова",
+      "tagline": "Защити замок от орды",
+      "category": "Стратегии",
+      "description": "Ставь башни вдоль дороги и не пускай к замку гоблинов, кабанов, летунов и тролля. Стрелки, пушка, стужа и котёл бьют по-разному, их можно улучшать. Впереди двенадцать волн.",
+      "featured": true,
+      "icon": "icons/island-towers.jpg",
+      "screenshots": [
+        "shots/island-towers-1.jpg",
+        "shots/island-towers-2.jpg"
+      ],
       "version": "",
       "size": "",
       "apk": "",
-      "web": ""
+      "web": "games/island-towers/"
+    },
+    {
+      "id": "iznanka",
+      "name": "Изнанка",
+      "tagline": "Беги, оно уже близко",
+      "category": "Раннеры и гонки",
+      "description": "Ты падаешь сквозь пол в коридоры, у которых нет конца. Убегай от монстра, ищи выход и спускайся глубже: двенадцать разных уровней с водой, льдом, поездами и отключениями света. Управление свайпами.",
+      "featured": true,
+      "icon": "icons/iznanka.jpg",
+      "screenshots": [
+        "shots/iznanka-1.jpg",
+        "shots/iznanka-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/iznanka/"
+    },
+    {
+      "id": "tycoon",
+      "name": "Бизнес-тайкун",
+      "tagline": "Из гаража в небоскрёб",
+      "category": "Стратегии",
+      "description": "Начни со стартапа в гараже, нанимай людей, привлекай инвесторов, скупай соседние участки и компании. Цель: личное состояние в миллиард. Но если касса долго в минусе, придёт банкротство.",
+      "featured": true,
+      "icon": "icons/tycoon.jpg",
+      "screenshots": [
+        "shots/tycoon-1.jpg",
+        "shots/tycoon-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/tycoon/"
+    },
+    {
+      "id": "ridge-racers",
+      "name": "Ridge Racers",
+      "tagline": "Аркадные 3D-гонки",
+      "category": "Раннеры и гонки",
+      "description": "Гоняй с ботами по каньону, осеннему лесу и аллее сакуры. Выбирай число соперников, сложность, круги, цвет машины и камеру.",
+      "featured": true,
+      "icon": "icons/ridge-racers.jpg",
+      "screenshots": [
+        "shots/ridge-racers-1.jpg",
+        "shots/ridge-racers-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/ridge-racers/"
+    },
+    {
+      "id": "glazastik",
+      "name": "Глазастик",
+      "tagline": "Найди спрятанные предметы",
+      "category": "Головоломки",
+      "description": "Ищи предметы на живой картине. С каждым уровнем она растёт: от кофейного киоска до большого фестиваля.",
+      "featured": false,
+      "icon": "icons/glazastik.jpg",
+      "screenshots": [
+        "shots/glazastik-1.jpg",
+        "shots/glazastik-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/glazastik/"
+    },
+    {
+      "id": "three-cities",
+      "name": "Три города",
+      "tagline": "Три в ряд и города в 3D",
+      "category": "Головоломки",
+      "description": "Собирай самоцветы, находи артефакты и восстанавливай разрушенные города Востока, Византии и Рима. Город можно вращать. Игре нужен интернет для загрузки 3D.",
+      "featured": false,
+      "icon": "icons/three-cities.jpg",
+      "screenshots": [
+        "shots/three-cities-1.jpg",
+        "shots/three-cities-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/three-cities/"
+    },
+    {
+      "id": "dark-maze",
+      "name": "Лабиринт во тьме",
+      "tagline": "Найди выход, пока есть свет",
+      "category": "Головоломки",
+      "description": "У тебя маленький фонарь и каменный лабиринт, который растёт с каждым уровнем. Стены сдвигаются, свет гаснет, выход прыгает. Можно играть спокойно или на время.",
+      "featured": false,
+      "icon": "icons/dark-maze.jpg",
+      "screenshots": [
+        "shots/dark-maze-1.jpg",
+        "shots/dark-maze-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/dark-maze/"
+    },
+    {
+      "id": "conveyor-kitchen",
+      "name": "Conveyor Kitchen",
+      "tagline": "Лови ингредиенты с ленты",
+      "category": "Головоломки",
+      "description": "Ингредиенты едут по кругу. Тапай по нужным, чтобы они попали в кастрюлю, и собирай заказы на три звезды.",
+      "featured": false,
+      "icon": "icons/conveyor-kitchen.jpg",
+      "screenshots": [
+        "shots/conveyor-kitchen-1.jpg",
+        "shots/conveyor-kitchen-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/conveyor-kitchen/"
+    },
+    {
+      "id": "shift-land",
+      "name": "SHIFT LAND",
+      "tagline": "Мир меняется на бегу",
+      "category": "Раннеры и гонки",
+      "description": "Бесконечный бег по летающей диораме. Каждые 20 секунд меняются мир и бегун: пустыня, космос, Токио, Дикий Запад, лиса, робот, динозавр.",
+      "featured": false,
+      "icon": "icons/shift-land.jpg",
+      "screenshots": [
+        "shots/shift-land-1.jpg",
+        "shots/shift-land-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/shift-land/"
+    },
+    {
+      "id": "build-road",
+      "name": "Беги и строй дорогу",
+      "tagline": "Строй путь перед беглецом",
+      "category": "Раннеры и гонки",
+      "description": "Беглец бежит сам, а за ним гонится чудовище. Поворачивай и меняй плитки впереди, чтобы дорога не оборвалась.",
+      "featured": false,
+      "icon": "icons/build-road.jpg",
+      "screenshots": [
+        "shots/build-road-1.jpg",
+        "shots/build-road-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/build-road/"
+    },
+    {
+      "id": "blob-arena",
+      "name": "Blob Arena",
+      "tagline": "Ешь, расти, рискуй",
+      "category": "Аркады",
+      "description": "Управляй шариком, ешь тех, кто меньше, и не попадайся тем, кто больше. Делись на части и борись за корону лидера арены против ботов.",
+      "featured": false,
+      "icon": "icons/blob-arena.jpg",
+      "screenshots": [
+        "shots/blob-arena-1.jpg",
+        "shots/blob-arena-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/blob-arena/"
+    },
+    {
+      "id": "rush-time",
+      "name": "Rush Time",
+      "tagline": "Тапни вовремя",
+      "category": "Аркады",
+      "description": "Стрелка бежит по циферблату. Тапни, когда она внутри цветной зоны. Просто начать, трудно остановиться.",
+      "featured": false,
+      "icon": "icons/rush-time.jpg",
+      "screenshots": [
+        "shots/rush-time-1.jpg",
+        "shots/rush-time-2.jpg"
+      ],
+      "version": "",
+      "size": "",
+      "apk": "",
+      "web": "games/rush-time/"
     }
   ]
 }

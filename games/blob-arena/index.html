@@ -1,0 +1,2439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Blob Arena</title>
+
+<style>
+  /* ---------- темы ---------- */
+  :root { --bg: 11 16 32; --card: 21 28 56; --text: #eef1ff; --muted: #9aa6d8; --muted2: #b9c3f0; --line: 255 255 255;
+    --chip: #2a3358; --well: #0b1020; --gold: #ffd93d; --hud-shadow: 0 1px 3px #000a; --shadow: #0009; color-scheme: dark; }
+  body.light { --bg: 244 241 234; --card: 255 255 255; --text: #1d2340; --muted: #5d668c; --muted2: #4a5378; --line: 20 30 70;
+    --chip: #dfe3f0; --well: #eef0f6; --gold: #b97900; --hud-shadow: none; --shadow: #1d234026; color-scheme: light; }
+  body.light .logo h1 { text-shadow: 0 4px 24px #2ea9e633; }
+  body.light .logo h1 span { color: #10b3a6; }
+  body.light .back { background: #fff; }
+  body.light #exitBtn { color: var(--text); }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: rgb(var(--bg)); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; touch-action: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button { font-family: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* ---------- игровой HUD ---------- */
+  .hud { position: fixed; pointer-events: none; font-weight: 600; text-shadow: var(--hud-shadow); }
+  #mass { left: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); font-size: 18px; }
+  #lb { right: 10px; top: calc(10px + env(safe-area-inset-top)); background: rgb(var(--bg) / 0.6); border: 1px solid rgb(var(--line) / 0.1);
+    border-radius: 12px; padding: 8px 12px; font-size: 13px; min-width: 140px; backdrop-filter: blur(4px); }
+  #lb h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  #lb ol { margin: 0; padding-left: 18px; }
+  #lb li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+  #lb li.human { color: var(--gold); }
+  #status { left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); font-size: 13px; color: var(--muted); z-index: 11; }
+  #crownHud { left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); color: var(--gold); font-size: 14px; white-space: nowrap; }
+  #toast { position: fixed; left: 50%; top: calc(44px + env(safe-area-inset-top)); transform: translate(-50%, -12px); opacity: 0;
+    background: rgb(var(--card) / 0.93); border: 1px solid #ffd93d55; color: var(--text); padding: 8px 14px; border-radius: 12px; font-size: 14px;
+    font-weight: 600; pointer-events: none; transition: opacity .25s, transform .25s; max-width: 86vw; text-align: center; z-index: 20; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .gbtn { position: fixed; border-radius: 50%; border: 2px solid rgb(var(--line) / 0.25); color: #fff; display: none;
+    touch-action: none; box-shadow: 0 8px 22px #0007, inset 0 2px 3px #fff6, inset 0 -8px 14px #0004; padding: 0; place-items: center; transition: transform .1s; }
+  .gbtn svg { width: 48%; height: 48%; filter: drop-shadow(0 1px 1px #0006); }
+  body.playing .gbtn { display: grid; }
+  #boost { right: 22px; bottom: calc(26px + env(safe-area-inset-bottom)); width: 78px; height: 78px; font-size: 30px;
+    background: radial-gradient(circle at 35% 30%, #4d96ffcc, #2a3a8acc); }
+  #boost.on { background: radial-gradient(circle at 35% 30%, #ffd93d, #ff9f45); transform: scale(.94); }
+  #split { right: 30px; bottom: calc(118px + env(safe-area-inset-bottom)); width: 62px; height: 62px; font-size: 24px;
+    background: radial-gradient(circle at 35% 30%, #ff6b9dcc, #8a2a5acc); }
+  #split.on { transform: scale(.9); background: radial-gradient(circle at 35% 30%, #fff, #ff6b9d); }
+  #eject { right: 112px; bottom: calc(34px + env(safe-area-inset-bottom)); width: 58px; height: 58px; font-size: 22px;
+    background: radial-gradient(circle at 35% 30%, #2ee6d6cc, #157a72cc); }
+  #eject.on { transform: scale(.9); background: radial-gradient(circle at 35% 30%, #fff, #2ee6d6); }
+  body.lefty #eject { right: auto; left: 112px; }
+  body.lefty #boost { right: auto; left: 22px; }
+  body.lefty #split { right: auto; left: 30px; }
+  body.lefty #mass { left: auto; right: 14px; }
+  #exitBtn { left: 10px; top: calc(10px + env(safe-area-inset-top)); width: 40px; height: 40px; border-radius: 12px;
+    background: rgb(var(--bg) / 0.6); border: 1px solid rgb(var(--line) / 0.15); font-size: 18px; backdrop-filter: blur(4px); box-shadow: none; }
+  body.nolb #lb { display: none; }
+
+  /* ---------- меню ---------- */
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 30%, rgb(var(--bg) / 0.4), rgb(var(--bg) / 0.85) 70%); backdrop-filter: blur(2px);
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; z-index: 10; }
+  .page { width: min(380px, 100%); display: flex; flex-direction: column; gap: 14px; animation: in .25s ease-out; margin: auto; }
+  @keyframes in { from { transform: translateY(10px) scale(.98); } }
+  .logo { text-align: center; }
+  .logo h1 { margin: 0; font-size: 44px; letter-spacing: -.03em; line-height: 1; text-shadow: 0 4px 30px #2ee6d655; }
+  .logo h1 span { color: #2ee6d6; }
+  .logo .sub { margin-top: 8px; color: var(--muted); font-size: 14px; }
+  .online { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--muted2);
+    background: rgb(var(--line) / 0.05); border-radius: 99px; padding: 4px 10px; }
+  .online i { width: 8px; height: 8px; border-radius: 50%; background: #6bcb77; box-shadow: 0 0 8px #6bcb77; }
+  .card { background: rgb(var(--card) / 0.9); border: 1px solid rgb(var(--line) / 0.12); border-radius: 22px; padding: 18px; box-shadow: 0 20px 60px var(--shadow); }
+  .who { display: flex; gap: 14px; align-items: center; }
+  .blobPrev { width: 70px; height: 70px; flex: none; border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%; position: relative;
+    box-shadow: 0 0 24px var(--c), inset -6px -8px 14px #2a106066, inset 0 0 0 3px #2a106055, inset 0 0 0 6px #ffffff30;
+    background: radial-gradient(ellipse 13px 6px at 26% 17%, #fffb 90%, #fff0), radial-gradient(circle at 35% 28%, #ffffff80, #fff0 55%), var(--c);
+    animation: wob 2.4s ease-in-out infinite; }
+  @keyframes wob { 50% { border-radius: 53% 47% 46% 54% / 47% 54% 46% 53%; transform: scale(1.03); } }
+  .blobPrev::before, .blobPrev::after { content: ''; position: absolute; top: 22px; width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 48% 42%, #fff 12%, #fff0 15%), radial-gradient(circle at 58% 54%, #1b1238 46%, #fff 49%); }
+  .blobPrev i { position: absolute; left: 50%; top: 38px; width: 16px; height: 8px; margin-left: -8px; border: solid #3a0f33; border-width: 0 0 3px; border-radius: 0 0 16px 16px; }
+  .blobPrev::before { left: 17px; } .blobPrev::after { right: 17px; }
+  .who input { flex: 1; min-width: 0; padding: 13px 14px; border-radius: 14px; border: 1px solid rgb(var(--line) / 0.15); background: var(--well);
+    color: var(--text); font-size: 16px; outline: none; user-select: text; }
+  .who input:disabled { color: var(--muted2); }
+  .swatches { display: flex; justify-content: space-between; margin-top: 14px; }
+  .swatches button { width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; background: var(--c); padding: 0; }
+  .swatches button.sel { border-color: #fff; box-shadow: 0 0 12px var(--c); }
+  .play { width: 100%; padding: 16px; border: 0; border-radius: 16px; font-size: 20px; font-weight: 800; letter-spacing: .02em;
+    background: linear-gradient(135deg, #2ee6d6, #4d96ff); color: #0b1020; box-shadow: 0 8px 30px #2ee6d655; }
+  .play:disabled { opacity: .5; box-shadow: none; }
+  .play:active { transform: scale(.98); }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tile { background: rgb(var(--card) / 0.9); border: 1px solid rgb(var(--line) / 0.12); border-radius: 16px; padding: 12px 6px; color: var(--text);
+    font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tile b { font-size: 22px; }
+  .tile:active { transform: scale(.97); }
+  .best { text-align: center; color: var(--muted); font-size: 13px; min-height: 16px; }
+  .best b { color: var(--gold); }
+
+  .head { display: flex; align-items: center; gap: 10px; }
+  .head h2 { margin: 0; font-size: 22px; }
+  .back { width: 38px; height: 38px; border-radius: 12px; border: 1px solid rgb(var(--line) / 0.15); background: rgb(var(--card)); color: var(--text); font-size: 18px; }
+  body.tg .back { display: none; } /* в Telegram используем системную кнопку «Назад» */
+  .rules { display: flex; flex-direction: column; gap: 12px; }
+  .rule { display: flex; gap: 12px; align-items: flex-start; }
+  .rule .ic { font-size: 24px; width: 34px; text-align: center; flex: none; }
+  .rule b { display: block; margin-bottom: 2px; }
+  .rule span { color: var(--muted); font-size: 13px; line-height: 1.35; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--well); border-radius: 14px; padding: 12px; }
+  .stat small { color: var(--muted); font-size: 12px; }
+  .stat div { font-size: 24px; font-weight: 800; margin-top: 2px; }
+  .stat.gold div { color: var(--gold); }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgb(var(--line) / 0.07); }
+  .toggle:last-child { border-bottom: 0; }
+  .toggle span small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .sw { width: 50px; height: 30px; border-radius: 99px; background: var(--chip); border: 0; position: relative; flex: none; transition: background .2s; }
+  .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .sw.on { background: #2ee6d6; }
+  .sw.on::after { transform: translateX(20px); }
+  .ghost { width: 100%; padding: 13px; border-radius: 14px; border: 1px solid rgb(var(--line) / 0.15); background: transparent; color: var(--text); font-size: 16px; font-weight: 600; }
+  .center { text-align: center; }
+  .badge { display: inline-block; background: linear-gradient(135deg, #ffd93d, #ff9f45); color: #0b1020; font-weight: 800;
+    border-radius: 99px; padding: 4px 12px; font-size: 13px; animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.07); } }
+  .muted { color: var(--muted); font-size: 14px; }
+  .pauseNote { text-align: center; color: var(--gold); font-size: 14px; font-weight: 600; background: #ffd93d14;
+    border: 1px solid #ffd93d40; border-radius: 14px; padding: 10px 12px; }
+  .modes { display: flex; flex-direction: column; gap: 12px; }
+  .mode { text-align: left; background: rgb(var(--card) / 0.9); border: 1px solid rgb(var(--line) / 0.12); border-radius: 20px; padding: 16px; color: var(--text);
+    display: flex; gap: 14px; align-items: center; width: 100%; }
+  .mode .mi { font-size: 34px; width: 48px; text-align: center; flex: none; }
+  .mode b { display: block; font-size: 18px; margin-bottom: 3px; }
+  .mode span { color: var(--muted); font-size: 13px; line-height: 1.35; }
+  .mode.flat { background: none; border: 0; padding: 0; box-shadow: none; }
+  .mode:disabled { opacity: .5; cursor: default; }
+  .soon { margin-left: auto; flex: none; font-size: 11px !important; font-weight: 700; color: #0b1020 !important; background: var(--muted); border-radius: 99px; padding: 3px 8px; }
+  .card.hl { border-color: #2ee6d6aa; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--well); border-radius: 14px; padding: 4px; margin-top: 12px; }
+  .seg button { border: 0; border-radius: 10px; padding: 9px 4px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; }
+  .seg button.sel { background: var(--chip); color: var(--text); }
+  .diffHint { color: var(--muted); font-size: 12px; margin-top: 8px; text-align: center; min-height: 15px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="lb" class="hud"><h3 data-i18n="top">Топ</h3><ol id="lbList"></ol></div>
+<div id="mass" class="hud"></div>
+<div id="status" class="hud"></div>
+<div id="crownHud" class="hud"></div>
+<div id="toast"></div>
+<button id="exitBtn" class="gbtn" aria-label="В меню" data-i18n-aria="toMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+<button id="eject" class="gbtn" aria-label="Выстрел" data-i18n-aria="r5t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5" fill="currentColor"/><circle cx="15" cy="8.5" r="2.2" fill="currentColor"/><circle cx="20" cy="4" r="1" fill="currentColor"/></svg></button>
+<button id="split" class="gbtn" aria-label="Деление" data-i18n-aria="r4t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5.5a6.5 6.5 0 1 0 0 13zM14 5.5a6.5 6.5 0 1 1 0 13z" fill="currentColor"/></svg></button>
+<button id="boost" class="gbtn" aria-label="Рывок" data-i18n-aria="r6t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l9-11h-6.5z" fill="currentColor"/></svg></button>
+
+<div id="menu" class="overlay">
+  <!-- главная -->
+  <div class="page" id="pgMain">
+    <div class="logo">
+      <h1>Blob<span>Arena</span></h1>
+      <div class="sub" data-i18n="tagline">Ешь. Расти. Рискуй.</div>
+      <div class="online"><i></i><span id="onlineTxt">подключение…</span></div>
+    </div>
+    <div class="card">
+      <div class="who">
+        <div class="blobPrev" id="blobPrev"><i></i></div>
+        <input id="nameInput" maxlength="16" placeholder="Твоё имя" data-i18n-ph="namePh">
+      </div>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div class="pauseNote hidden" id="pauseNote" data-i18n="pauseNote">⏸ Пауза. Твоя клетка стоит на месте — её могут съесть!</div>
+    <button class="play" id="playBtn" disabled>Играть</button>
+    <button class="ghost hidden" id="endBtn" data-i18n="endRound">Завершить раунд</button>
+    <div class="best" id="bestLine"></div>
+    <div class="row3">
+      <button class="tile" data-go="pgHelp"><b>📖</b><span data-i18n="howTo">Как играть</span></button>
+      <button class="tile" data-go="pgStats"><b>🏆</b><span data-i18n="records">Рекорды</span></button>
+      <button class="tile" data-go="pgSettings"><b>⚙️</b><span data-i18n="settings">Настройки</span></button>
+    </div>
+  </div>
+
+  <!-- выбор режима -->
+  <div class="page hidden" id="pgMode">
+    <div class="head"><button class="back">←</button><h2 data-i18n="mode">Режим</h2></div>
+    <div class="modes">
+      <div class="card hl">
+        <button class="mode flat" id="modeSolo">
+          <div class="mi">🤖</div><div><b data-i18n="soloT">С ботами</b><span data-i18n="soloD">Своя арена только для тебя. Тренируйся без давления.</span></div>
+        </button>
+        <div class="seg" id="diffSeg">
+          <button data-diff="easy" data-i18n="easy">Лёгкие</button><button data-diff="normal" data-i18n="normal">Обычные</button><button data-diff="hard" data-i18n="hard">Сложные</button>
+        </div>
+        <div class="diffHint" id="diffHint"></div>
+        <button class="play" id="soloStart" style="margin-top:12px" data-i18n="start">Начать</button>
+      </div>
+      <button class="mode" id="modeOnline">
+        <div class="mi">🌍</div><div><b data-i18n="onlineT">Онлайн</b><span data-i18n="onlineD">Общая арена: живые игроки и боты.</span></div>
+      </button>
+      <button class="mode" disabled>
+        <div class="mi">👥</div><div><b data-i18n="friendsT">С друзьями</b><span data-i18n="friendsD">Закрытая комната по ссылке-приглашению.</span></div><span class="soon" data-i18n="soon">СКОРО</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- правила -->
+  <div class="page hidden" id="pgHelp">
+    <div class="head"><button class="back">←</button><h2 data-i18n="howTo">Как играть</h2></div>
+    <div class="card rules">
+      <div class="rule"><div class="ic">👆</div><div><b data-i18n="r1t">Управление</b><span data-i18n="r1">Веди пальцем по экрану — клетка ползёт в ту сторону. На компьютере — мышью.</span></div></div>
+      <div class="rule"><div class="ic">✨</div><div><b data-i18n="r2t">Ешь искры</b><span data-i18n="r2">Пока ты меньше 500, еда даёт втрое больше. Гиганты больше 600 понемногу тают — расти дальше помогает охота.</span></div></div>
+      <div class="rule"><div class="ic">😋</div><div><b data-i18n="r3t">Глотай тех, кто меньше</b><span data-i18n="r3">Съесть можно клетку, которая меньше тебя хотя бы на 20%. Крупных — избегай.</span></div></div>
+      <div class="rule"><div class="ic">✂</div><div><b data-i18n="r4t">Деление</b><span data-i18n="r4">Половинка выстреливает вперёд и может догнать жертву. Но половинки уязвимее. Через ~10 секунд они сольются. Пробел на компьютере.</span></div></div>
+      <div class="rule"><div class="ic">🎯</div><div><b data-i18n="r5t">Выстрел</b><span data-i18n="r5">Выплюнь комок массы: подкорми друга, примани жертву или накорми колючку — после 7 попаданий она выстрелит новой колючкой прямо в соперника. Клавиша W, удерживай для очереди.</span></div></div>
+      <div class="rule"><div class="ic">⚡</div><div><b data-i18n="r6t">Рывок</b><span data-i18n="r6">Быстрее, но сжигает массу и оставляет за тобой след из еды. Shift на компьютере.</span></div></div>
+      <div class="rule"><div class="ic">🌵</div><div><b data-i18n="r7t">Колючки</b><span data-i18n="r7">Мелкие прячутся под ними. Крупных (масса 125+) колючка разрывает на осколки.</span></div></div>
+      <div class="rule"><div class="ic">👑</div><div><b data-i18n="r8t">Корона</b><span data-i18n="r8">У лидера корона, его видно всем. Съешь кусок с короной — получишь награду. Она растёт, пока лидер держится.</span></div></div>
+      <div class="rule"><div class="ic">🛡</div><div><b data-i18n="r9t">Защита</b><span data-i18n="r9">Первые 4 секунды после появления тебя нельзя съесть.</span></div></div>
+    </div>
+  </div>
+
+  <!-- рекорды -->
+  <div class="page hidden" id="pgStats">
+    <div class="head"><button class="back">←</button><h2 data-i18n="records">Рекорды</h2></div>
+    <div class="card grid2" id="statsGrid"></div>
+    <div class="muted center" data-i18n="statsNote">Статистика хранится на этом устройстве.</div>
+  </div>
+
+  <!-- настройки -->
+  <div class="page hidden" id="pgSettings">
+    <div class="head"><button class="back">←</button><h2 data-i18n="settings">Настройки</h2></div>
+    <div class="card">
+      <div class="toggle" style="display:block"><span data-i18n="langL">Язык</span>
+        <div class="seg" id="langSeg"><button data-lang="uz">Oʻzbekcha</button><button data-lang="ru">Русский</button><button data-lang="en">English</button></div>
+      </div>
+      <div class="toggle" style="display:block"><span data-i18n="theme">Тема<small>«Авто» — как в Telegram или в системе</small></span>
+        <div class="seg" id="themeSeg"><button data-theme="auto" data-i18n="auto">Авто</button><button data-theme="light" data-i18n="light">Светлая</button><button data-theme="dark" data-i18n="dark">Тёмная</button></div>
+      </div>
+      <div class="toggle"><span data-i18n="haptics">Вибрация<small>Отклик при поедании и взрывах</small></span><button class="sw" data-set="haptics"></button></div>
+      <div class="toggle"><span data-i18n="lefty">Кнопки слева<small>Деление и рывок под левый палец</small></span><button class="sw" data-set="lefty"></button></div>
+      <div class="toggle"><span data-i18n="glow">Эффекты<small>Выключи, если игра тормозит</small></span><button class="sw" data-set="glow"></button></div>
+      <div class="toggle"><span data-i18n="showTop">Таблица лидеров<small>Топ-10 в углу экрана</small></span><button class="sw" data-set="showTop"></button></div>
+    </div>
+    <button class="ghost" id="resetStats" data-i18n="resetStats">Сбросить статистику</button>
+  </div>
+</div>
+
+<!-- итоги раунда -->
+<div id="death" class="overlay hidden">
+  <div class="page">
+    <div class="center">
+      <h1 style="margin:0;font-size:32px" data-i18n="eatenTitle">Тебя съели</h1>
+      <div class="muted" id="deathBy" style="margin-top:6px"></div>
+      <div id="newRecord" class="hidden" style="margin-top:10px"><span class="badge" data-i18n="newRecord">🎉 Новый рекорд!</span></div>
+    </div>
+    <div class="card grid2">
+      <div class="stat gold"><small data-i18n="maxMass">Макс. масса</small><div id="rBest">0</div></div>
+      <div class="stat"><small data-i18n="lifeTime">Время жизни</small><div id="rTime">0:00</div></div>
+      <div class="stat"><small data-i18n="piecesEaten">Съедено кусков</small><div id="rEaten">0</div></div>
+      <div class="stat"><small data-i18n="crownsTaken">Корон сбито</small><div id="rCrowns">0</div></div>
+    </div>
+    <button class="play" id="againBtn" data-i18n="again">Ещё раз</button>
+    <button class="ghost" id="toMenuBtn" data-i18n="toMenu">В меню</button>
+  </div>
+</div>
+
+
+<script>
+// ---- локальный «сервер»: арена крутится в этой же вкладке ----
+(() => {
+  // localStorage может быть недоступен в песочнице — тогда храним в памяти
+  try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); }
+  catch {
+    const mem = {};
+    try { Object.defineProperty(window, 'localStorage', { value: {
+      getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); },
+      removeItem: (k) => { delete mem[k]; } } }); } catch {}
+  }
+
+  let nextPair = null;
+  const WebSocketPair = function () { return { 0: nextPair[0], 1: nextPair[1] }; };
+  const Response = function (body, init) { Object.assign(this, init); };
+
+// Игровая комната: один Durable Object держит состояние мира и WebSocket-соединения.
+// Тик 20 раз в секунду, пока в комнате есть хоть один игрок.
+//
+// Игрок (player) — это набор кусков (pieces). После деления куски летят вперёд,
+// какое-то время отталкиваются друг от друга, а потом снова сливаются.
+
+const W = 6000; // большое поле, чтобы гигантам было где развернуться
+const H = 6000;
+const TICK_MS = 50;
+const FOOD_TARGET = 4000;
+const FOOD_REGEN_PER_TICK = 30;
+const GRID = 250; // ячейка сетки для быстрого поиска еды рядом с клеткой
+// Настройки комнаты по режиму. bots — сколько клеток держать на поле (боты добирают до этого числа
+// вместе с живыми игроками), botCap — выше этой массы боты начинают быстро таять,
+// чтобы поле не забивалось гигантами.
+const MODES = {
+  online: { bots: 22, botMass: [12, 60], preyRange: 380, splitChance: 0.2, botCap: 600 },
+  easy: { bots: 14, botMass: [8, 30], preyRange: 230, splitChance: 0, botCap: 250 },
+  normal: { bots: 22, botMass: [12, 60], preyRange: 380, splitChance: 0.2, botCap: 700 },
+  hard: { bots: 30, botMass: [20, 120], preyRange: 560, splitChance: 0.5, botCap: Infinity },
+};
+const START_MASS = 12;
+const EAT_RATIO = 1.2; // съесть можно того, кто меньше хотя бы в 1.2 раза
+const COLORS = 8;
+const SPAWN_SHIELD_MS = 4000; // новичка нельзя съесть первые 4 секунды
+
+const MAX_PIECES = 16;
+const MIN_SPLIT_MASS = 30; // кусок легче этого не делится
+const SPLIT_DECAY = 5; // как быстро гаснет импульс выстрела (1/с)
+
+// Выстрел массой: кусок теряет 18, вылетает комок в 13 (5 «сгорает», чтобы стрельба не была бесплатной)
+const EJECT_MASS = 13;
+const EJECT_COST = 18;
+const EJECT_MIN = 35; // куски легче не стреляют
+const EJECT_COOLDOWN_MS = 100;
+const EJECT_DECAY = 6;
+const EJECT_RANGE = 520; // примерно столько пролетает комок
+const EJECT_MAX = 500;
+const mergeDelayMs = (m) => 10000 + m * 20; // через сколько куски снова могут слиться
+
+// Колючки: мелкие прячутся под ними, крупный кусок, наехав на колючку, разрывается.
+const SPIKE_COUNT = 45;
+const SPIKE_MASS = 100;
+const SPIKE_R = 6 * Math.sqrt(SPIKE_MASS) + 4; // = radius(SPIKE_MASS), radius объявлен ниже
+const SPIKE_POP_MASS = SPIKE_MASS * 1.25; // куски тяжелее этого колючка разрывает
+const SPIKE_RESPAWN_MS = 8000;
+const SPIKE_FEED = 7; // столько попаданий — и колючка выстреливает новой колючкой
+const SPIKE_MAX = 70;
+const SPIKE_SHOT_DECAY = 3;
+const SPIKE_SHOT_RANGE = 700;
+
+// Корона: у лидера по массе. За кусок с короной (самый большой кусок лидера)
+// платится награда, которая растёт, пока лидер удерживает корону.
+const CROWN_SWITCH = 1.05; // претендент должен обогнать лидера на 5%, чтобы корона не мигала
+const bountyFor = (heldMs) => Math.round(Math.min(800, 25 + 2 * (heldMs / 1000)));
+
+const BOT_NAMES = [
+  'Пончик', 'Кексик', 'Тефтеля', 'Бублик', 'Желешка', 'Капля', 'Медуза',
+  'Пузырь', 'Слизень', 'Клёцка', 'Нямка', 'Ватрушка', 'Плюх', 'Мармелад',
+  'Кисель', 'Пельмень', 'Зефир', 'Хрум',
+];
+
+const radius = (m) => 6 * Math.sqrt(m) + 4;
+const speed = (m) => 340 / Math.pow(m, 0.22);
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// Ценность еды: мелким ~4.5 за искру, к массе 150 падает до 1.
+// Считается от общей массы игрока, чтобы деление не было способом фармить еду.
+// Модель (scratch growth.js): до 300 ≈ 1 мин, до 1000 ≈ 4–5 мин, до 3000 ≈ 13 мин на одной еде.
+const foodValue = (m) => 2 + 3 * Math.pow(Math.max(0, 1 - m / 500), 1.2);
+// Таяние в массе/сек: у мелких нет, у крупных растёт быстрее массы —
+// на одной еде упираешься в потолок, дальше расти только за счёт других игроков.
+const decayPerSec = (m) => (m <= 600 ? 0 : (m - 600) * 0.0005);
+
+function cleanName(s) {
+  s = String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
+  return s || 'Гость';
+}
+
+const totalMass = (p) => p.pieces.reduce((s, c) => s + c.mass, 0);
+function centroid(p) {
+  let x = 0, y = 0, m = 0;
+  for (const c of p.pieces) { x += c.x * c.mass; y += c.y * c.mass; m += c.mass; }
+  return m ? { x: x / m, y: y / m } : { x: 0, y: 0 };
+}
+const biggest = (p) => p.pieces.reduce((b, c) => (!b || c.mass > b.mass ? c : b), null);
+
+class Arena {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.conns = new Set();
+    this.players = new Map(); // id -> player
+    this.pieces = new Map(); // id -> piece
+    this.food = [];
+    this.nextId = 1;
+    this.timer = null;
+    this.tickN = 0;
+    this.leaderboard = [];
+    this.mode = null;
+    this.cfg = MODES.online;
+    this.crown = null; // { pid, since }
+    this.spikes = [];
+    this.spikeQueue = []; // время, когда вернуть лопнувшие колючки
+    this.ejected = []; // выстреленные комки массы
+    this.ejSeq = 0;
+    for (let i = 0; i < FOOD_TARGET; i++) this.addFood();
+    for (let i = 0; i < SPIKE_COUNT; i++) this.addSpike();
+  }
+
+  async fetch(req) {
+    if (req.headers.get('Upgrade') !== 'websocket') {
+      return new Response('Expected WebSocket', { status: 426 });
+    }
+    const verified = req.headers.get('X-Player-Name');
+    if (!this.mode) {
+      const mode = req.headers.get('X-Room-Mode');
+      this.mode = MODES[mode] ? mode : 'online';
+      this.cfg = MODES[this.mode];
+    }
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    server.accept();
+
+    const conn = {
+      ws: server,
+      player: null,
+      verifiedName: verified ? cleanName(decodeURIComponent(verified)) : null,
+      view: { x: W / 2, y: H / 2 },
+    };
+    this.conns.add(conn);
+    server.addEventListener('message', (e) => this.onMessage(conn, e.data));
+    server.addEventListener('close', () => this.drop(conn));
+    server.addEventListener('error', () => this.drop(conn));
+    this.send(conn, { t: 'hello', w: W, h: H, name: conn.verifiedName, mode: this.mode });
+    this.ensureLoop();
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // ---------- сеть ----------
+
+  send(conn, msg) {
+    try { conn.ws.send(JSON.stringify(msg)); } catch { this.drop(conn); }
+  }
+
+  onMessage(conn, data) {
+    let msg;
+    try { msg = JSON.parse(data); } catch { return; }
+    const p = conn.player;
+    if (msg.t === 'join') {
+      if (p) return;
+      const color = Number.isInteger(msg.color) && msg.color >= 0 && msg.color < COLORS ? msg.color : undefined;
+      conn.player = this.spawnPlayer(conn.verifiedName || cleanName(msg.name), conn, color);
+    } else if (msg.t === 'leave' && p) {
+      // вышел в меню сам: засчитываем раунд и убираем клетки
+      this.send(conn, { t: 'left', ...this.roundStats(p) });
+      conn.view = centroid(p);
+      this.removePlayer(p);
+      conn.player = null;
+    } else if (msg.t === 'pause' && p) {
+      // открыл меню: персонаж замирает на месте, но остаётся на поле — его могут съесть
+      p.paused = true;
+      p.drive = 0;
+      p.boost = false;
+    } else if (msg.t === 'resume' && p) {
+      p.paused = false;
+    } else if (msg.t === 'in' && p && !p.paused) {
+      const a = Number(msg.a), d = Number(msg.d);
+      if (Number.isFinite(a)) p.angle = a;
+      if (Number.isFinite(d)) p.drive = Math.max(0, Math.min(1, d));
+      p.boost = !!msg.b;
+    } else if (msg.t === 'eject' && p && !p.paused) {
+      const a = Number(msg.a);
+      if (Number.isFinite(a)) p.angle = a;
+      this.eject(p, Date.now());
+    } else if (msg.t === 'split' && p && !p.paused) {
+      const a = Number(msg.a);
+      if (Number.isFinite(a)) p.angle = a;
+      this.split(p);
+    }
+  }
+
+  drop(conn) {
+    if (!this.conns.has(conn)) return;
+    this.conns.delete(conn);
+    if (conn.player) this.removePlayer(conn.player);
+    try { conn.ws.close(); } catch {}
+  }
+
+  ensureLoop() {
+    if (this.timer) return;
+    this.timer = setInterval(() => this.tick(), TICK_MS);
+  }
+
+  // ---------- мир ----------
+
+  addFood(x, y, c, trail = false) {
+    this.food.push({
+      id: this.foodSeq = (this.foodSeq || 0) + 1, // стабильный номер — для прореживания при отдалённой камере
+      t: trail, // след от рывка всегда стоит 1, иначе мелкий фармил бы сам себя
+      x: x ?? rand(20, W - 20),
+      y: y ?? rand(20, H - 20),
+      c: c ?? Math.floor(Math.random() * COLORS),
+    });
+  }
+
+  addSpike() {
+    // подальше от других колючек и от крупных кусков
+    for (let tries = 0; tries < 30; tries++) {
+      const x = rand(200, W - 200), y = rand(200, H - 200);
+      if (this.spikes.some((s) => Math.hypot(s.x - x, s.y - y) < 420)) continue;
+      let busy = false;
+      for (const c of this.pieces.values()) {
+        if (Math.hypot(c.x - x, c.y - y) < radius(c.mass) + SPIKE_R + 40) { busy = true; break; }
+      }
+      if (busy) continue;
+      this.spikes.push(this.makeSpike(x, y));
+      return;
+    }
+  }
+
+  makeSpike(x, y, vx = 0, vy = 0) {
+    return { id: (this.spikeSeq = (this.spikeSeq || 0) + 1), x, y, vx, vy, mass: SPIKE_MASS, r: SPIKE_R, feed: 0 };
+  }
+
+  // Кусок наехал на колючку: колючка лопается, кусок получает половину её массы
+  // и разлетается на осколки. Половина массы остаётся в центральном куске.
+  popPiece(c, spikeIdx, now) {
+    const spike = this.spikes[spikeIdx];
+    this.spikes.splice(spikeIdx, 1);
+    this.spikeQueue.push(now + SPIKE_RESPAWN_MS);
+    const p = c.owner;
+    c.mass += spike.mass * 0.5;
+    const slots = MAX_PIECES - p.pieces.length;
+    const shards = Math.min(slots, Math.max(3, Math.floor(c.mass / 25)));
+    if (shards > 0) {
+      const shardMass = (c.mass * 0.5) / shards;
+      c.mass *= 0.5;
+      const base = rand(0, Math.PI * 2);
+      for (let k = 0; k < shards; k++) {
+        const a = base + (k / shards) * Math.PI * 2;
+        const n = this.addPiece(p, c.x + Math.cos(a) * 5, c.y + Math.sin(a) * 5, shardMass);
+        const v0 = SPLIT_DECAY * (110 + radius(c.mass) * 0.8);
+        n.vx = Math.cos(a) * v0;
+        n.vy = Math.sin(a) * v0;
+        n.mergeAt = now + mergeDelayMs(c.mass * 2);
+      }
+      c.mergeAt = now + mergeDelayMs(c.mass * 2);
+    }
+    if (p.conn) this.send(p.conn, { t: 'pop' });
+    return spike;
+  }
+
+  addPiece(p, x, y, mass) {
+    const c = { id: this.nextId++, owner: p, x, y, mass, vx: 0, vy: 0, mergeAt: 0, boostAcc: 0 };
+    p.pieces.push(c);
+    this.pieces.set(c.id, c);
+    return c;
+  }
+
+  removePiece(c) {
+    this.pieces.delete(c.id);
+    const arr = c.owner.pieces;
+    const i = arr.indexOf(c);
+    if (i >= 0) arr.splice(i, 1);
+  }
+
+  removePlayer(p) {
+    if (this.crown?.pid === p.id) this.crown = null;
+    for (const c of [...p.pieces]) this.removePiece(c);
+    this.players.delete(p.id);
+  }
+
+  roundStats(p) {
+    return { best: Math.round(p.best), time: Math.round((Date.now() - p.born) / 1000), eaten: p.eaten, kills: p.kills, crowns: p.crowns };
+  }
+
+  spawnPlayer(name, conn, color) {
+    const isBot = !conn;
+    // ищем место подальше от крупных клеток
+    let x = 0, y = 0;
+    for (let tries = 0; tries < 12; tries++) {
+      x = rand(150, W - 150);
+      y = rand(150, H - 150);
+      let safe = true;
+      for (const c of this.pieces.values()) {
+        if (c.mass > START_MASS * 2 && Math.hypot(c.x - x, c.y - y) < radius(c.mass) + 350) { safe = false; break; }
+      }
+      if (safe) break;
+    }
+    const p = {
+      id: this.nextId++,
+      name,
+      isBot,
+      conn,
+      color: color ?? Math.floor(Math.random() * COLORS),
+      angle: rand(0, Math.PI * 2),
+      drive: isBot ? 1 : 0,
+      boost: false,
+      best: START_MASS,
+      born: Date.now(),
+      eaten: 0, // съедено чужих кусков
+      kills: 0, // игроков съедено целиком
+      crowns: 0,
+      shieldUntil: isBot ? 0 : Date.now() + SPAWN_SHIELD_MS,
+      pieces: [],
+    };
+    this.players.set(p.id, p);
+    this.addPiece(p, x, y, isBot ? rand(...this.cfg.botMass) : START_MASS);
+    return p;
+  }
+
+  // Выстрел: каждый кусок тяжелее EJECT_MIN выплёвывает комок массы туда, куда смотрит игрок
+  eject(p, now) {
+    if (now - (p.lastEject || 0) < EJECT_COOLDOWN_MS) return;
+    p.lastEject = now;
+    for (const c of p.pieces) {
+      if (c.mass < EJECT_MIN) continue;
+      c.mass -= EJECT_COST;
+      const r = radius(c.mass);
+      const a = p.angle + rand(-0.06, 0.06);
+      const v0 = EJECT_DECAY * EJECT_RANGE;
+      this.ejected.push({
+        id: ++this.ejSeq, owner: p, born: now, mass: EJECT_MASS, c: p.color,
+        x: c.x + Math.cos(a) * (r + 6), y: c.y + Math.sin(a) * (r + 6),
+        vx: Math.cos(a) * v0, vy: Math.sin(a) * v0,
+      });
+    }
+    if (this.ejected.length > EJECT_MAX) this.ejected.splice(0, this.ejected.length - EJECT_MAX);
+  }
+
+  // Каждый кусок тяжелее MIN_SPLIT_MASS делится пополам, новая половина
+  // выстреливает в сторону, куда смотрит игрок.
+  split(p) {
+    const now = Date.now();
+    const dx = Math.cos(p.angle), dy = Math.sin(p.angle);
+    const list = [...p.pieces].sort((a, b) => b.mass - a.mass);
+    let did = false;
+    for (const c of list) {
+      if (p.pieces.length >= MAX_PIECES) break;
+      if (c.mass < MIN_SPLIT_MASS) continue;
+      const half = c.mass / 2;
+      c.mass = half;
+      const r = radius(half);
+      const n = this.addPiece(p, c.x + dx * r * 0.5, c.y + dy * r * 0.5, half);
+      const v0 = SPLIT_DECAY * (220 + r * 1.5); // долетает примерно на 220 + 1.5r
+      n.vx = dx * v0;
+      n.vy = dy * v0;
+      c.mergeAt = n.mergeAt = now + mergeDelayMs(half * 2);
+      did = true;
+    }
+    if (did) p.boost = false;
+    return did;
+  }
+
+  botThink(bot) {
+    const cfg = this.cfg;
+    const me = biggest(bot);
+    if (!me) return;
+    const pos = centroid(bot);
+    const r = radius(me.mass);
+    const now = Date.now();
+    let threat = null, threatD = Infinity, prey = null, preyD = Infinity;
+    for (const c of this.pieces.values()) {
+      if (c.owner === bot) continue;
+      const d = Math.hypot(c.x - pos.x, c.y - pos.y);
+      const range = this.crown?.pid === c.owner.id ? cfg.preyRange + 270 : cfg.preyRange;
+      if (c.mass > me.mass * EAT_RATIO && d < radius(c.mass) + r + 260 && d < threatD) { threat = c; threatD = d; }
+      else if (me.mass > c.mass * EAT_RATIO && c.owner.shieldUntil < now && d < range && d < preyD) { prey = c; preyD = d; }
+    }
+    bot.boost = false;
+    bot.drive = 1;
+    const big = me.mass >= SPIKE_POP_MASS;
+    let want = null;
+
+    if (threat) {
+      want = Math.atan2(pos.y - threat.y, pos.x - threat.x) + rand(-0.3, 0.3);
+      bot.boost = me.mass > 40 && threatD < radius(threat.mass) + r + 80;
+    } else if (prey) {
+      want = Math.atan2(prey.y - pos.y, prey.x - pos.x);
+      // иногда рискуют и делятся в атаку, если половинка всё ещё может съесть добычу
+      const reach = 220 + radius(me.mass / 2) * 2.5;
+      if (bot.pieces.length === 1 && me.mass / 2 > prey.mass * EAT_RATIO && preyD < reach && Math.random() < cfg.splitChance) {
+        bot.angle = want;
+        this.split(bot);
+      }
+    } else {
+      // крупным не нужна еда под колючками: раньше они тянулись к ней, отскакивали и дёргались на месте
+      const nearSpikes = big ? this.spikes.filter((sp) => Math.hypot(sp.x - pos.x, sp.y - pos.y) < 900) : [];
+      let best = null, bestD = Infinity;
+      for (const f of this.food) {
+        const d = Math.abs(f.x - pos.x) + Math.abs(f.y - pos.y);
+        if (d >= bestD) continue;
+        if (nearSpikes.some((sp) => Math.hypot(sp.x - f.x, sp.y - f.y) < sp.r + 30)) continue;
+        bestD = d; best = f;
+      }
+      if (best) want = Math.atan2(best.y - pos.y, best.x - pos.x) + rand(-0.15, 0.15);
+    }
+    if (want === null) want = bot.angle;
+    bot.angle = big ? this.steerAroundSpikes(pos, r, want) : want;
+  }
+
+  // Если колючка впереди на пути — уходим по касательной в ту сторону, куда и так забираем.
+  // Так бот плавно огибает колючку, а не разворачивается туда-обратно.
+  steerAroundSpikes(pos, r, a) {
+    for (const sp of this.spikes) {
+      const dx = sp.x - pos.x, dy = sp.y - pos.y;
+      const d = Math.hypot(dx, dy);
+      if (d > r + sp.r + 90) continue;
+      const toS = Math.atan2(dy, dx);
+      let diff = a - toS;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      if (Math.abs(diff) > Math.PI / 2) continue; // колючка позади
+      const side = diff >= 0 ? 1 : -1;
+      a = toS + side * (Math.PI / 2 + (d < r + sp.r * 0.3 ? 0.6 : 0.2));
+    }
+    return a;
+  }
+
+  announce(ev) {
+    for (const conn of this.conns) this.send(conn, { t: 'ev', ...ev });
+  }
+
+  updateCrown(now) {
+    let top = null, topM = 0;
+    for (const p of this.players.values()) {
+      const m = totalMass(p);
+      if (m > topM) { topM = m; top = p; }
+    }
+    const cur = this.crown && this.players.get(this.crown.pid);
+    if (!top) { this.crown = null; return; }
+    if (cur && (top === cur || topM < totalMass(cur) * CROWN_SWITCH)) return;
+    this.crown = { pid: top.id, since: now };
+    this.announce({ k: 'leader', a: top.name });
+  }
+
+  eatPiece(victim, eater) {
+    const vp = victim.owner;
+    const killer = eater.owner;
+    const now = Date.now();
+    // съели кусок с короной — забираем награду
+    if (this.crown?.pid === vp.id && victim === biggest(vp)) {
+      const bounty = bountyFor(now - this.crown.since);
+      eater.mass += bounty;
+      this.crown = null;
+      this.announce({ k: 'crown', a: killer.name, b: vp.name, n: bounty });
+      killer.crowns++;
+      if (killer.conn) this.send(killer.conn, { t: 'bounty', amount: bounty });
+      this.updateCrown(now);
+    }
+    eater.mass += victim.mass;
+    this.removePiece(victim);
+    killer.eaten++;
+    if (vp.pieces.length === 0) killer.kills++;
+    if (killer.conn) this.send(killer.conn, { t: 'ate', name: vp.name, dead: vp.pieces.length === 0 });
+    if (vp.pieces.length === 0) {
+      this.players.delete(vp.id);
+      if (vp.conn) {
+        vp.conn.player = null;
+        vp.conn.view = { x: victim.x, y: victim.y };
+        this.send(vp.conn, { t: 'dead', by: killer.name, ...this.roundStats(vp) });
+      }
+    } else if (vp.conn) {
+      this.send(vp.conn, { t: 'lost' });
+    }
+  }
+
+  tick() {
+    if (this.conns.size === 0) {
+      clearInterval(this.timer);
+      this.timer = null;
+      return;
+    }
+    // реальное время с прошлого тика: если таймер запаздывает, скорость в игре от этого не меняется
+    const nowMs = Date.now();
+    const dt = Math.min(0.1, (nowMs - (this.lastTick || nowMs - TICK_MS)) / 1000);
+    this.lastTick = nowMs;
+    const now = Date.now();
+    this.tickN++;
+
+    // поддерживаем ботов
+    let humans = 0, bots = 0;
+    for (const p of this.players.values()) p.isBot ? bots++ : humans++;
+    if (bots < this.cfg.bots - humans) {
+      this.spawnPlayer(BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)], null);
+    }
+
+    for (const p of this.players.values()) {
+      if (p.isBot && (this.tickN + p.id) % 4 === 0) this.botThink(p);
+      const total = totalMass(p);
+      const center = centroid(p);
+      // Все куски целятся в далёкую точку по направлению джойстика, скорость зависит только
+      // от наклона джойстика (drive) и массы куска. Раньше точка была близко (300 от центра),
+      // и передний кусок после деления оказывался почти у цели и тормозил.
+      const tx = center.x + Math.cos(p.angle) * 2000;
+      const ty = center.y + Math.sin(p.angle) * 2000;
+      let decayFrac = decayPerSec(total) / total;
+      if (p.isBot && total > this.cfg.botCap) decayFrac += 0.03; // боты-гиганты быстро худеют
+
+      for (const c of p.pieces) {
+        const r = radius(c.mass);
+        const boosting = p.boost && c.mass > 20 && p.drive > 0.1;
+        let ddx = tx - c.x, ddy = ty - c.y;
+        let v = speed(c.mass) * p.drive * (boosting ? 1.9 : 1);
+        if (p.drive < 0.05 && p.pieces.length > 1) {
+          // джойстик отпущен — разлетевшиеся куски мягко собираются к центру
+          ddx = center.x - c.x; ddy = center.y - c.y;
+          v = speed(c.mass) * 0.3 * Math.min(1, Math.hypot(ddx, ddy) / 300);
+        }
+        const dist = Math.hypot(ddx, ddy);
+        if (dist > 1) {
+          c.x += (ddx / dist) * v * dt;
+          c.y += (ddy / dist) * v * dt;
+        }
+        // импульс после деления
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        const k = Math.exp(-SPLIT_DECAY * dt);
+        c.vx *= k; c.vy *= k;
+        c.x = Math.max(r * 0.5, Math.min(W - r * 0.5, c.x));
+        c.y = Math.max(r * 0.5, Math.min(H - r * 0.5, c.y));
+
+        if (boosting) {
+          // ускорение сжигает массу и оставляет за собой след из еды
+          c.boostAcc += dt;
+          while (c.boostAcc >= 0.12) {
+            c.boostAcc -= 0.12;
+            c.mass -= Math.max(1, c.mass * 0.012);
+            this.addFood(
+              c.x - (ddx / (dist || 1)) * (r + 10) + rand(-6, 6),
+              c.y - (ddy / (dist || 1)) * (r + 10) + rand(-6, 6),
+              p.color,
+              true,
+            );
+          }
+        }
+        c.mass -= c.mass * decayFrac * dt;
+      }
+
+      // свои куски: до слияния расталкиваются, после — сливаются
+      for (let i = 0; i < p.pieces.length; i++) {
+        for (let j = i + 1; j < p.pieces.length; j++) {
+          const a = p.pieces[i], b = p.pieces[j];
+          const ra = radius(a.mass), rb = radius(b.mass);
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 0.01;
+          if (now >= a.mergeAt && now >= b.mergeAt) {
+            if (d < Math.max(ra, rb) * 0.8) {
+              const [big, small] = a.mass >= b.mass ? [a, b] : [b, a];
+              big.mass += small.mass;
+              this.removePiece(small);
+              if (small === a) { i--; break; }
+              j--;
+            }
+          } else if (d < ra + rb) {
+            const push = (ra + rb - d) * 0.5;
+            const wa = b.mass / (a.mass + b.mass), wb = 1 - wa;
+            a.x -= (dx / d) * push * wa; a.y -= (dy / d) * push * wa;
+            b.x += (dx / d) * push * wb; b.y += (dy / d) * push * wb;
+          }
+        }
+      }
+    }
+
+    // поедание еды: раскладываем еду по сетке и проверяем только ячейки под клеткой
+    const cols = Math.ceil(W / GRID);
+    const buckets = new Map();
+    this.food.forEach((f, i) => {
+      const k = Math.floor(f.y / GRID) * cols + Math.floor(f.x / GRID);
+      let b = buckets.get(k);
+      if (!b) buckets.set(k, (b = []));
+      b.push(i);
+    });
+    const eaten = new Set();
+    for (const p of this.players.values()) {
+      const total = totalMass(p);
+      for (const c of p.pieces) {
+        const r = radius(c.mass), r2 = r * r;
+        const gx0 = Math.floor((c.x - r) / GRID), gx1 = Math.floor((c.x + r) / GRID);
+        const gy0 = Math.floor((c.y - r) / GRID), gy1 = Math.floor((c.y + r) / GRID);
+        for (let gy = gy0; gy <= gy1; gy++) {
+          for (let gx = gx0; gx <= gx1; gx++) {
+            const b = buckets.get(gy * cols + gx);
+            if (!b) continue;
+            for (const i of b) {
+              if (eaten.has(i)) continue;
+              const f = this.food[i];
+              const dx = f.x - c.x, dy = f.y - c.y;
+              if (dx * dx + dy * dy < r2) {
+                c.mass += f.t ? 1 : foodValue(total);
+                eaten.add(i);
+              }
+            }
+          }
+        }
+      }
+    }
+    if (eaten.size) this.food = this.food.filter((_, i) => !eaten.has(i));
+
+    // выстреленные комки летят и тормозят
+    const ke = Math.exp(-EJECT_DECAY * dt);
+    for (const e of this.ejected) {
+      e.x = Math.max(10, Math.min(W - 10, e.x + e.vx * dt));
+      e.y = Math.max(10, Math.min(H - 10, e.y + e.vy * dt));
+      e.vx *= ke; e.vy *= ke;
+    }
+    // комок попал в колючку — кормим её; на SPIKE_FEED-м попадании она стреляет новой колючкой
+    for (let i = this.ejected.length - 1; i >= 0; i--) {
+      const e = this.ejected[i];
+      for (const sp of this.spikes) {
+        if (Math.hypot(sp.x - e.x, sp.y - e.y) > sp.r) continue;
+        const fa = Math.hypot(e.vx, e.vy) > 20 ? Math.atan2(e.vy, e.vx) : Math.atan2(sp.y - e.y, sp.x - e.x);
+        this.ejected.splice(i, 1);
+        sp.feed++;
+        sp.mass += EJECT_MASS;
+        sp.r = radius(sp.mass);
+        if (sp.feed >= SPIKE_FEED) {
+          sp.feed = 0; sp.mass = SPIKE_MASS; sp.r = SPIKE_R;
+          if (this.spikes.length < SPIKE_MAX) {
+            const v0 = SPIKE_SHOT_DECAY * SPIKE_SHOT_RANGE;
+            this.spikes.push(this.makeSpike(sp.x + Math.cos(fa) * SPIKE_R * 1.5, sp.y + Math.sin(fa) * SPIKE_R * 1.5, Math.cos(fa) * v0, Math.sin(fa) * v0));
+          }
+        }
+        break;
+      }
+    }
+    // выстреленные колючки летят и тормозят
+    const ks = Math.exp(-SPIKE_SHOT_DECAY * dt);
+    for (const sp of this.spikes) {
+      if (!sp.vx && !sp.vy) continue;
+      sp.x = Math.max(sp.r, Math.min(W - sp.r, sp.x + sp.vx * dt));
+      sp.y = Math.max(sp.r, Math.min(H - sp.r, sp.y + sp.vy * dt));
+      sp.vx *= ks; sp.vy *= ks;
+      if (Math.hypot(sp.vx, sp.vy) < 5) sp.vx = sp.vy = 0;
+    }
+
+    // комки массы съедает любой кусок крупнее (свой — не сразу после выстрела)
+    for (let i = this.ejected.length - 1; i >= 0; i--) {
+      const e = this.ejected[i];
+      for (const c of this.pieces.values()) {
+        if (c.mass < EJECT_MASS * 1.1) continue;
+        if (c.owner === e.owner && now - e.born < 600) continue;
+        const r = radius(c.mass);
+        if ((c.x - e.x) ** 2 + (c.y - e.y) ** 2 < r * r) { c.mass += e.mass; this.ejected.splice(i, 1); break; }
+      }
+    }
+
+    // колючки
+    for (const c of [...this.pieces.values()]) {
+      if (c.mass < SPIKE_POP_MASS) continue;
+      const r = radius(c.mass);
+      for (let i = 0; i < this.spikes.length; i++) {
+        const s = this.spikes[i];
+        if (c.mass > s.mass * 1.25 && Math.hypot(s.x - c.x, s.y - c.y) < r - s.r * 0.4) { this.popPiece(c, i, now); break; }
+      }
+    }
+    while (this.spikeQueue.length && this.spikeQueue[0] <= now) {
+      this.spikeQueue.shift();
+      if (this.spikes.length < SPIKE_COUNT) this.addSpike();
+    }
+
+    // куски едят куски других игроков
+    const list = [...this.pieces.values()].sort((a, b) => b.mass - a.mass);
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      if (!this.pieces.has(a.id)) continue;
+      const ra = radius(a.mass);
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        if (!this.pieces.has(b.id) || b.owner === a.owner) continue;
+        if (a.mass < b.mass * EAT_RATIO || b.owner.shieldUntil > now) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) < ra - radius(b.mass) * 0.35) this.eatPiece(b, a);
+      }
+    }
+
+    for (const p of this.players.values()) {
+      const m = totalMass(p);
+      if (m > p.best) p.best = m;
+    }
+
+    // досыпаем еду понемногу
+    for (let k = 0; k < FOOD_REGEN_PER_TICK && this.food.length < FOOD_TARGET; k++) this.addFood();
+    if (this.food.length > FOOD_TARGET * 1.6) this.food.splice(0, this.food.length - FOOD_TARGET * 1.6);
+
+    if (this.tickN % 10 === 0) {
+      this.leaderboard = [...this.players.values()]
+        .map((p) => [p.name, Math.round(totalMass(p)), p.conn ? 1 : 0])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10);
+      this.updateCrown(now);
+    }
+
+    this.broadcast(now);
+  }
+
+  broadcast(now) {
+    let top = null, topM = 0;
+    for (const p of this.players.values()) {
+      const m = totalMass(p);
+      if (m > topM) { topM = m; top = p; }
+    }
+    const topC = top && centroid(top);
+    // где корона: [id игрока, id куска, x, y, награда] — шлём всем, чтобы рисовать стрелку к лидеру
+    let crownPiece = null;
+    const cp = this.crown && this.players.get(this.crown.pid);
+    const cb = cp && biggest(cp);
+    if (cb) crownPiece = [cp.id, cb.id, Math.round(cb.x), Math.round(cb.y), bountyFor(now - this.crown.since)];
+    const all = [...this.pieces.values()];
+
+    for (const conn of this.conns) {
+      const me = conn.player;
+      let cx, cy, half;
+      if (me && me.pieces.length) {
+        ({ x: cx, y: cy } = centroid(me));
+        let spread = 0;
+        for (const c of me.pieces) spread = Math.max(spread, Math.hypot(c.x - cx, c.y - cy) + radius(c.mass));
+        // камера отдаляется ∝ r^0.35 (как в agar.io): крупная клетка заметно растёт на экране
+        const rt = radius(totalMass(me));
+        half = Math.max(550 * Math.pow(Math.max(1, rt / 64), 0.35), spread * 1.15 + 150);
+      } else {
+        if (topC) conn.view = { x: conn.view.x + (topC.x - conn.view.x) * 0.02, y: conn.view.y + (topC.y - conn.view.y) * 0.02 };
+        cx = conn.view.x; cy = conn.view.y; half = 950;
+      }
+
+      const cells = [];
+      for (const c of all) {
+        const r = radius(c.mass);
+        if (Math.abs(c.x - cx) > half + r || Math.abs(c.y - cy) > half + r) continue;
+        const o = c.owner;
+        cells.push([c.id, Math.round(c.x), Math.round(c.y), Math.round(r), o.color, o.name, Math.round(c.mass), o.shieldUntil > now ? 1 : 0, o.id, o.paused ? 1 : 0]);
+      }
+      const food = [];
+      // при сильно отдалённой камере искры совсем мелкие — шлём каждую k-ю, чтобы не раздувать трафик
+      const area = (2 * half) ** 2;
+      const keepEvery = Math.max(1, Math.round((area / (W * H)) * FOOD_TARGET / 1400));
+      for (const f of this.food) {
+        if (Math.abs(f.x - cx) > half || Math.abs(f.y - cy) > half) continue;
+        if (keepEvery > 1 && f.id % keepEvery) continue;
+        food.push(Math.round(f.x), Math.round(f.y), f.c);
+      }
+      const ej = [];
+      for (const e of this.ejected) {
+        if (Math.abs(e.x - cx) > half || Math.abs(e.y - cy) > half) continue;
+        ej.push(Math.round(e.x), Math.round(e.y), e.c, e.id);
+      }
+      const spikes = [];
+      for (const s of this.spikes) {
+        if (Math.abs(s.x - cx) > half + s.r || Math.abs(s.y - cy) > half + s.r) continue;
+        spikes.push(Math.round(s.x), Math.round(s.y), Math.round(s.r), s.id);
+      }
+      const msg = { t: 's', me: me ? me.id : 0, v: [Math.round(cx), Math.round(cy), Math.round(half)], c: cells, f: food, s: spikes, e: ej };
+      if (crownPiece) msg.k = crownPiece;
+      if (this.tickN % 10 === 0) { msg.lb = this.leaderboard; msg.on = this.conns.size; }
+      this.send(conn, msg);
+    }
+  }
+}
+
+
+  const rooms = {};
+  let seq = 0;
+  class LocalSocket {
+    constructor(url) {
+      const q = new URL(url).searchParams;
+      let name = 'main', mode = 'online';
+      if (q.get('mode') === 'solo') {
+        const d = q.get('diff');
+        mode = ['easy', 'normal', 'hard'].includes(d) ? d : 'normal';
+        name = 'solo-' + (++seq);
+      }
+      const arena = rooms[name] || (rooms[name] = new Arena({}, {}));
+      this.readyState = 0;
+      const h = {};
+      const self = this;
+      this._server = {
+        accept() {},
+        addEventListener(t, f) { h[t] = f; },
+        send(d) { setTimeout(() => { if (self.readyState === 1 && self.onmessage) self.onmessage({ data: d }); }, 0); },
+        close() { if (self.readyState === 3) return; self.readyState = 3; setTimeout(() => self.onclose && self.onclose({}), 0); },
+      };
+      this._h = h;
+      setTimeout(() => {
+        nextPair = [this, this._server];
+        arena.fetch({ headers: new Headers({ Upgrade: 'websocket', 'X-Room-Mode': mode }) });
+        this.readyState = 1;
+        if (this.onopen) this.onopen({});
+      }, 0);
+    }
+    send(d) { const h = this._h; setTimeout(() => h.message && h.message({ data: d }), 0); }
+    close() {
+      if (this.readyState === 3) return;
+      this.readyState = 3;
+      if (this._h.close) this._h.close();
+    }
+  }
+  window.WebSocket = LocalSocket;
+})();
+</script>
+<script>// Тексты интерфейса на трёх языках. Ключи из index.html (data-i18n, data-i18n-ph, data-i18n-aria)
+// и из game.js (функция t). Значение — строка или функция от параметров.
+// Строки вставляются как HTML (в некоторых есть <small> и <b>), поэтому сюда — только свои тексты,
+// никаких имён игроков: имена подставляются через textContent.
+window.I18N = (() => {
+  const ruPlural = (n, one, few, many) => {
+    const a = n % 10, b = n % 100;
+    return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many;
+  };
+
+  const ru = {
+    langName: 'Русский',
+    tagline: 'Ешь. Расти. Рискуй.',
+    connecting: 'подключение…',
+    namePh: 'Твоё имя',
+    guest: 'Гость',
+    pauseNote: '⏸ Пауза. Твоя клетка стоит на месте — её могут съесть!',
+    play: 'Играть',
+    continue: '▶ Продолжить',
+    endRound: 'Завершить раунд',
+    howTo: 'Как играть',
+    records: 'Рекорды',
+    settings: 'Настройки',
+    mode: 'Режим',
+    soloT: 'С ботами',
+    soloD: 'Своя арена только для тебя. Тренируйся без давления.',
+    easy: 'Лёгкие', normal: 'Обычные', hard: 'Сложные',
+    start: 'Начать',
+    onlineT: 'Онлайн',
+    onlineD: 'Общая арена: живые игроки и боты.',
+    friendsT: 'С друзьями',
+    friendsD: 'Закрытая комната по ссылке-приглашению.',
+    soon: 'СКОРО',
+    r1t: 'Управление', r1: 'Веди пальцем по экрану — клетка ползёт в ту сторону. На компьютере — мышью.',
+    r2t: 'Ешь искры', r2: 'Пока ты меньше 500, еда даёт втрое больше. Гиганты больше 600 понемногу тают — расти дальше помогает охота.',
+    r3t: 'Глотай тех, кто меньше', r3: 'Съесть можно клетку, которая меньше тебя хотя бы на 20%. Крупных — избегай.',
+    r4t: 'Деление', r4: 'Половинка выстреливает вперёд и может догнать жертву. Но половинки уязвимее. Через ~10 секунд они сольются. Пробел на компьютере.',
+    r5t: 'Выстрел', r5: 'Выплюнь комок массы: подкорми друга, примани жертву или накорми колючку — после 7 попаданий она выстрелит новой колючкой прямо в соперника. Клавиша W, удерживай для очереди.',
+    r6t: 'Рывок', r6: 'Быстрее, но сжигает массу и оставляет за тобой след из еды. Shift на компьютере.',
+    r7t: 'Колючки', r7: 'Мелкие прячутся под ними. Крупных (масса 125+) колючка разрывает на осколки.',
+    r8t: 'Корона', r8: 'У лидера корона, его видно всем. Съешь кусок с короной — получишь награду. Она растёт, пока лидер держится.',
+    r9t: 'Защита', r9: 'Первые 4 секунды после появления тебя нельзя съесть.',
+    statsNote: 'Статистика хранится на этом устройстве.',
+    langL: 'Язык<small>Language · Til</small>',
+    theme: 'Тема<small>«Авто» — как в Telegram или в системе</small>',
+    auto: 'Авто', light: 'Светлая', dark: 'Тёмная',
+    haptics: 'Вибрация<small>Отклик при поедании и взрывах</small>',
+    lefty: 'Кнопки слева<small>Деление и рывок под левый палец</small>',
+    glow: 'Эффекты<small>Свечение и частицы. Выключи, если игра тормозит</small>',
+    showTop: 'Таблица лидеров<small>Топ-10 в углу экрана</small>',
+    resetStats: 'Сбросить статистику',
+    eatenTitle: 'Тебя съели',
+    newRecord: '🎉 Новый рекорд!',
+    maxMass: 'Макс. масса',
+    lifeTime: 'Время жизни',
+    piecesEaten: 'Съедено кусков',
+    crownsTaken: 'Корон сбито',
+    again: 'Ещё раз',
+    toMenu: 'В меню',
+    top: 'Топ',
+    noConn: 'Нет связи, переподключаюсь…',
+    botArena: 'Арена с ботами',
+    onlineN: (n) => `${n} ${ruPlural(n, 'игрок', 'игрока', 'игроков')} онлайн`,
+    connected: 'на связи',
+    color: (i) => `Цвет ${i}`,
+    bestLine: (best, games) => `Твой рекорд: <b>${best}</b> · сыграно ${games} ${ruPlural(games, 'раунд', 'раунда', 'раундов')}`,
+    firstRound: 'Первый раунд — удачи!',
+    bestMass: 'Лучшая масса',
+    longest: 'Дольше всего жил',
+    rounds: 'Раундов сыграно',
+    totalTime: 'Время в игре',
+    playersEaten: 'Игроков съедено',
+    avgLife: 'Средняя жизнь',
+    statsReset: 'Статистика сброшена',
+    confirmReset: 'Сбросить всю статистику?',
+    eatenBy: (n) => `Тебя проглотил(а) ${n}`,
+    hintEasy: 'Мало ботов, они мелкие и почти не охотятся',
+    hintNormal: 'Боты охотятся и иногда делятся в атаку',
+    hintHard: 'Много крупных ботов, агрессивно делятся',
+    mass: (n) => `Масса: ${n}`,
+    kingHud: (n) => `👑 Ты лидер! За твою корону дают +${n}`,
+    evLeader: (a) => `👑 Новый лидер: ${a}`,
+    evCrown: (a, b, n) => `👑 ${a} сбил(а) корону с ${b} и забрал(а) +${n}`,
+    yes: 'Да', no: 'Отмена',
+  };
+
+  const en = {
+    langName: 'English',
+    tagline: 'Eat. Grow. Risk it.',
+    connecting: 'connecting…',
+    namePh: 'Your name',
+    guest: 'Guest',
+    pauseNote: '⏸ Paused. Your cell is standing still — it can still be eaten!',
+    play: 'Play',
+    continue: '▶ Continue',
+    endRound: 'End round',
+    howTo: 'How to play',
+    records: 'Records',
+    settings: 'Settings',
+    mode: 'Mode',
+    soloT: 'With bots',
+    soloD: 'Your own arena, just for you. Practice without pressure.',
+    easy: 'Easy', normal: 'Normal', hard: 'Hard',
+    start: 'Start',
+    onlineT: 'Online',
+    onlineD: 'Shared arena: real players and bots.',
+    friendsT: 'With friends',
+    friendsD: 'Private room via an invite link.',
+    soon: 'SOON',
+    r1t: 'Controls', r1: 'Slide your finger across the screen and your cell crawls that way. On a computer, use the mouse.',
+    r2t: 'Eat sparks', r2: 'While you are under 500, food gives three times as much. Giants over 600 slowly melt — to keep growing, go hunting.',
+    r3t: 'Swallow smaller cells', r3: 'You can eat a cell that is at least 20% smaller than you. Avoid the big ones.',
+    r4t: 'Split', r4: 'Half of you shoots forward and can catch prey. But halves are more vulnerable. They merge back after ~10 seconds. Space on a computer.',
+    r5t: 'Shoot', r5: 'Spit out a blob of mass: feed a friend, lure prey or feed a spike — after 7 hits it fires a new spike straight at your rival. W key, hold for rapid fire.',
+    r6t: 'Dash', r6: 'Faster, but it burns mass and leaves a trail of food behind you. Shift on a computer.',
+    r7t: 'Spikes', r7: 'Small cells hide under them. Big ones (mass 125+) get torn into shards.',
+    r8t: 'Crown', r8: 'The leader wears a crown and everyone can see them. Eat the piece with the crown to get a reward. It grows the longer the leader holds on.',
+    r9t: 'Shield', r9: 'For the first 4 seconds after you spawn, nobody can eat you.',
+    statsNote: 'Stats are stored on this device.',
+    langL: 'Language<small>Til · Язык</small>',
+    theme: 'Theme<small>“Auto” follows Telegram or your system</small>',
+    auto: 'Auto', light: 'Light', dark: 'Dark',
+    haptics: 'Vibration<small>Feedback when eating and popping</small>',
+    lefty: 'Buttons on the left<small>Split and dash under your left thumb</small>',
+    glow: 'Effects<small>Glow and particles. Turn off if the game lags</small>',
+    showTop: 'Leaderboard<small>Top 10 in the screen corner</small>',
+    resetStats: 'Reset stats',
+    eatenTitle: 'You got eaten',
+    newRecord: '🎉 New record!',
+    maxMass: 'Max mass',
+    lifeTime: 'Time alive',
+    piecesEaten: 'Pieces eaten',
+    crownsTaken: 'Crowns taken',
+    again: 'Play again',
+    toMenu: 'Menu',
+    top: 'Top',
+    noConn: 'Connection lost, reconnecting…',
+    botArena: 'Bot arena',
+    onlineN: (n) => `${n} ${n === 1 ? 'player' : 'players'} online`,
+    connected: 'connected',
+    color: (i) => `Color ${i}`,
+    bestLine: (best, games) => `Your record: <b>${best}</b> · ${games} ${games === 1 ? 'round' : 'rounds'} played`,
+    firstRound: 'First round — good luck!',
+    bestMass: 'Best mass',
+    longest: 'Longest life',
+    rounds: 'Rounds played',
+    totalTime: 'Time in game',
+    playersEaten: 'Players eaten',
+    avgLife: 'Average life',
+    statsReset: 'Stats reset',
+    confirmReset: 'Reset all stats?',
+    eatenBy: (n) => `Swallowed by ${n}`,
+    hintEasy: 'Few bots, they are small and barely hunt',
+    hintNormal: 'Bots hunt and sometimes split to attack',
+    hintHard: 'Lots of big bots that split aggressively',
+    mass: (n) => `Mass: ${n}`,
+    kingHud: (n) => `👑 You are the leader! Your crown is worth +${n}`,
+    evLeader: (a) => `👑 New leader: ${a}`,
+    evCrown: (a, b, n) => `👑 ${a} knocked the crown off ${b} and took +${n}`,
+    yes: 'Yes', no: 'Cancel',
+  };
+
+  // Узбекский — латиница (официальный алфавит). Обращение на «sen», как «ты» в русской версии.
+  const uz = {
+    langName: 'Oʻzbekcha',
+    tagline: 'Ye. Oʻs. Tavakkal qil.',
+    connecting: 'ulanmoqda…',
+    namePh: 'Isming',
+    guest: 'Mehmon',
+    pauseNote: '⏸ Pauza. Hujayrang joyida turibdi — uni yeb qoʻyishlari mumkin!',
+    play: 'Oʻynash',
+    continue: '▶ Davom etish',
+    endRound: 'Raundni yakunlash',
+    howTo: 'Qanday oʻynash',
+    records: 'Rekordlar',
+    settings: 'Sozlamalar',
+    mode: 'Rejim',
+    soloT: 'Botlar bilan',
+    soloD: 'Faqat sen uchun alohida arena. Bosimsiz mashq qil.',
+    easy: 'Oson', normal: 'Oddiy', hard: 'Qiyin',
+    start: 'Boshlash',
+    onlineT: 'Onlayn',
+    onlineD: 'Umumiy arena: tirik oʻyinchilar va botlar.',
+    friendsT: 'Doʻstlar bilan',
+    friendsD: 'Taklif havolasi orqali yopiq xona.',
+    soon: 'TEZ ORADA',
+    r1t: 'Boshqaruv', r1: 'Barmogʻingni ekran boʻylab yurgiz — hujayra oʻsha tomonga siljiydi. Kompyuterda — sichqoncha bilan.',
+    r2t: 'Uchqunlarni ye', r2: 'Massang 500 dan kam boʻlsa, ovqat uch barobar koʻp beradi. 600 dan katta gigantlar asta-sekin eriydi — keyin ov qilib oʻsasan.',
+    r3t: 'Kichiklarni yut', r3: 'Sendan kamida 20% kichik hujayrani yeyish mumkin. Kattalardan qoch.',
+    r4t: 'Boʻlinish', r4: 'Yarming oldinga otilib, oʻljaga yetib olishi mumkin. Lekin yarimlar zaifroq. Taxminan 10 soniyadan keyin ular yana qoʻshiladi. Kompyuterda — Probel.',
+    r5t: 'Otish', r5: 'Massa boʻlagini otib chiqar: doʻstingni boq, oʻljani aldab chaqir yoki tikanni boq — 7 marta tekkandan keyin u raqibga qarab yangi tikan otadi. W tugmasi, ketma-ket otish uchun bosib tur.',
+    r6t: 'Tezlanish', r6: 'Tezroq, lekin massani kuydiradi va orqangda ovqat izi qoldiradi. Kompyuterda — Shift.',
+    r7t: 'Tikanlar', r7: 'Kichiklar ularning ostiga yashirinadi. Kattalarni (massa 125+) tikan parcha-parcha qilib yuboradi.',
+    r8t: 'Toj', r8: 'Liderda toj bor, uni hamma koʻradi. Tojli boʻlakni yesang — mukofot olasan. Lider qancha uzoq tursa, mukofot shuncha oʻsadi.',
+    r9t: 'Himoya', r9: 'Paydo boʻlgandan keyingi dastlabki 4 soniyada seni yeb boʻlmaydi.',
+    statsNote: 'Statistika shu qurilmada saqlanadi.',
+    langL: 'Til<small>Language · Язык</small>',
+    theme: 'Mavzu<small>«Avto» — Telegram yoki tizimdagidek</small>',
+    auto: 'Avto', light: 'Yorugʻ', dark: 'Qorongʻi',
+    haptics: 'Tebranish<small>Yeganda va portlaganda sezilsin</small>',
+    lefty: 'Tugmalar chapda<small>Boʻlinish va tezlanish chap barmoq ostida</small>',
+    glow: 'Effektlar<small>Yogʻdu va zarrachalar. Oʻyin sekinlashsa, oʻchirib qoʻy</small>',
+    showTop: 'Liderlar jadvali<small>Ekran burchagida top-10</small>',
+    resetStats: 'Statistikani tozalash',
+    eatenTitle: 'Seni yeb qoʻyishdi',
+    newRecord: '🎉 Yangi rekord!',
+    maxMass: 'Maks. massa',
+    lifeTime: 'Yashash vaqti',
+    piecesEaten: 'Yeyilgan boʻlaklar',
+    crownsTaken: 'Olingan tojlar',
+    again: 'Yana oʻynash',
+    toMenu: 'Menyuga',
+    top: 'Top',
+    noConn: 'Aloqa yoʻq, qayta ulanmoqda…',
+    botArena: 'Botlar arenasi',
+    onlineN: (n) => `${n} oʻyinchi onlayn`,
+    connected: 'ulangan',
+    color: (i) => `Rang ${i}`,
+    bestLine: (best, games) => `Rekording: <b>${best}</b> · ${games} ta raund oʻynalgan`,
+    firstRound: 'Birinchi raund — omad!',
+    bestMass: 'Eng katta massa',
+    longest: 'Eng uzoq yashash',
+    rounds: 'Oʻynalgan raundlar',
+    totalTime: 'Oʻyindagi vaqt',
+    playersEaten: 'Yeyilgan oʻyinchilar',
+    avgLife: 'Oʻrtacha umr',
+    statsReset: 'Statistika tozalandi',
+    confirmReset: 'Butun statistika tozalansinmi?',
+    eatenBy: (n) => `Seni yutib yubordi: ${n}`,
+    hintEasy: 'Botlar kam, ular mayda va deyarli ov qilmaydi',
+    hintNormal: 'Botlar ov qiladi va baʼzan hujum uchun boʻlinadi',
+    hintHard: 'Yirik botlar koʻp, shiddat bilan boʻlinadi',
+    mass: (n) => `Massa: ${n}`,
+    kingHud: (n) => `👑 Sen liderisan! Tojing uchun +${n} beriladi`,
+    evLeader: (a) => `👑 Yangi lider: ${a}`,
+    evCrown: (a, b, n) => `👑 ${a} tojni ${b} dan tortib oldi: +${n}`,
+    yes: 'Ha', no: 'Bekor qilish',
+  };
+
+  return { ru, en, uz };
+})();
+</script>
+<script>(() => {
+  const PALETTE = ['#ff6b9d', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff', '#ff9f45', '#2ee6d6', '#ff5c5c'];
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const inTelegram = !!(tg && tg.initData);
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.disableVerticalSwipes && tg.disableVerticalSwipes();
+  }
+  if (inTelegram) document.body.classList.add('tg');
+
+  // ---------- настройки и статистика (хранятся на устройстве) ----------
+  const load = (k, def) => { try { return { ...def, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...def }; } };
+  const settings = load('blobSettings', { theme: 'auto', haptics: true, lefty: false, glow: true, showTop: true, color: Math.floor(Math.random() * 8) });
+  const STATS0 = { games: 0, best: 0, bestTime: 0, totalTime: 0, eaten: 0, kills: 0, crowns: 0 };
+  let stats = load('blobStats', STATS0);
+  const saveSettings = () => localStorage.setItem('blobSettings', JSON.stringify(settings));
+  const saveStats = () => localStorage.setItem('blobStats', JSON.stringify(stats));
+
+  // ---------- язык ----------
+  // Если язык не выбран в настройках — берём язык Telegram, иначе браузера.
+  const DICT = window.I18N;
+  function detectLang() {
+    if (DICT[settings.lang]) return settings.lang;
+    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    const code = String((u && u.language_code) || navigator.language || '').toLowerCase().slice(0, 2);
+    if (code === 'uz') return 'uz';
+    if (['ru', 'be', 'uk', 'kk', 'ky', 'tg'].includes(code)) return 'ru';
+    return 'en';
+  }
+  let lang = detectLang();
+  const t = (k, ...a) => {
+    const v = k in DICT[lang] ? DICT[lang][k] : DICT.ru[k];
+    return typeof v === 'function' ? v(...a) : v;
+  };
+  // ---------- тема ----------
+  // Цвета поля для каждой темы; интерфейс красится CSS-переменными (body.light в index.html)
+  const THEMES = {
+    dark: {
+      bg: '#0b1020', grid: 'rgba(130,150,255,0.16)', border: '#ff5c8a', glow: 1,
+      spike: ['rgba(40,90,60,0.92)', 'rgba(18,40,30,0.92)'], spikeLine: '#4ef08a',
+      ink: '255,255,255', nameStroke: 'rgba(11,16,32,0.67)', gold: '#ffd93d', goldStroke: '#0b1020', food: 1,
+      comb: 'rgba(140,160,255,0.13)', mote: '170,200,255', outside: 'rgba(3,4,14,0.62)', vig: '3,4,16', vigA: 0.6,
+      haze: [[60, 70, 120, '#4a2fa8', 0.42], [190, 60, 100, '#0f6d8c', 0.36], [130, 190, 125, '#8a2a72', 0.3], [230, 200, 80, '#1f3fa0', 0.34]],
+    },
+    light: {
+      bg: '#f4f1ea', grid: 'rgba(60,70,120,0.2)', border: '#e0457a', glow: 0.35,
+      spike: ['rgba(214,246,224,0.96)', 'rgba(150,222,176,0.96)'], spikeLine: '#1f9d55',
+      ink: '29,35,64', nameStroke: 'rgba(29,35,64,0.8)', gold: '#e8a600', goldStroke: '#ffffff', food: 0.82,
+      comb: 'rgba(70,80,150,0.13)', mote: '90,110,180', outside: 'rgba(90,80,120,0.26)', vig: '110,90,150', vigA: 0.2,
+      haze: [[60, 70, 120, '#ffd3b8', 0.7], [190, 60, 100, '#bfe9f4', 0.8], [130, 190, 125, '#e2d3ff', 0.75], [230, 200, 80, '#ffe9a8', 0.6]],
+    },
+  };
+  let T = THEMES.dark;
+  let sprites = null; // заготовки картинок; сбрасываются при смене темы и собираются в кадре
+  const sysLight = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
+  function resolveTheme() {
+    if (settings.theme === 'light' || settings.theme === 'dark') return settings.theme;
+    if (inTelegram && tg.colorScheme) return tg.colorScheme;
+    return sysLight && sysLight.matches ? 'light' : 'dark';
+  }
+  function applyTheme() {
+    const name = resolveTheme();
+    T = THEMES[name];
+    sprites = null;
+    document.body.classList.toggle('light', name === 'light');
+    if (tg) {
+      try { tg.setHeaderColor && tg.setHeaderColor(T.bg); tg.setBackgroundColor && tg.setBackgroundColor(T.bg); } catch {}
+    }
+  }
+  if (tg && tg.onEvent) tg.onEvent('themeChanged', () => settings.theme === 'auto' && applyTheme());
+  if (sysLight && sysLight.addEventListener) sysLight.addEventListener('change', () => settings.theme === 'auto' && applyTheme());
+
+  const FX = () => (settings.glow ? T.glow : 0);
+  function applySettings() {
+    document.body.classList.toggle('lefty', settings.lefty);
+    document.body.classList.toggle('nolb', !settings.showTop);
+    applyTheme();
+  }
+  applySettings();
+
+  const haptic = (kind) => { if (!settings.haptics) return; try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(kind); } catch {} };
+  const hapticNote = (kind) => { if (!settings.haptics) return; try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(kind); } catch {} };
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('game');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  // ---------- состояние ----------
+  let world = { w: 4000, h: 4000 };
+  const cells = new Map(); // id -> отображаемая клетка
+  let food = [];
+  const spikes = new Map(); // id -> { x, y, v: радиус }
+  const ejected = new Map(); // id -> { x, y, v: цвет }
+  let crown = null; // [id игрока, id куска, x, y, награда]
+  let meId = 0;
+  let view = { x: 2000, y: 2000, half: 900 };
+  const cam = { x: 2000, y: 2000, scale: 0.5 };
+  let playing = false;
+  let paused = false; // открыто меню во время раунда: клетка стоит на поле
+  let myMass = 0;
+
+  const nameInput = $('nameInput');
+  const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  nameInput.value = (tgUser && (tgUser.username || tgUser.first_name)) || localStorage.getItem('blobName') || '';
+
+  // ---------- сеть ----------
+  // room: { mode: 'online' } или { mode: 'solo', diff: 'easy'|'normal'|'hard' }
+  let ws = null;
+  let room = { mode: 'online' };
+  let gen = 0; // номер подключения: старые сокеты не должны переподключаться
+  const roomKey = (r) => r.mode + (r.diff || '');
+  function connect(r, onOpen) {
+    room = r;
+    const my = ++gen;
+    if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch {} }
+    cells.clear(); food = []; foodKeys.clear(); spikes.clear(); ejected.clear(); parts.length = 0; crown = null; meId = 0;
+    $('playBtn').disabled = true;
+    const q = new URLSearchParams({ tg: (tg && tg.initData) || '', mode: r.mode });
+    if (r.diff) q.set('diff', r.diff);
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?${q}`);
+    ws.onopen = () => {
+      $('status').textContent = '';
+      $('playBtn').disabled = false;
+      renderOnline();
+      if (onOpen) onOpen();
+    };
+    ws.onclose = () => {
+      if (my !== gen) return;
+      $('status').textContent = t('noConn');
+      if (playing || paused) { setPlaying(false); paused = false; showMenu('pgMain'); }
+      setTimeout(() => { if (my === gen) connect(room); }, 1200);
+    };
+    ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+  }
+  let online = 0;
+  function renderOnline() {
+    $('onlineTxt').textContent = room.mode === 'solo'
+      ? t('botArena')
+      : online ? t('onlineN', online) : t('connected');
+  }
+  const send = (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+
+  function onMsg(m) {
+    if (m.t === 'hello') {
+      world = { w: m.w, h: m.h };
+      if (m.name) { nameInput.value = m.name; nameInput.disabled = true; }
+    } else if (m.t === 's') {
+      meId = m.me;
+      let mine = 0;
+      view = { x: m.v[0], y: m.v[1], half: m.v[2] };
+      const seen = new Set();
+      for (const [id, x, y, r, c, n, mass, sh, owner, zz] of m.c) {
+        seen.add(id);
+        let d = cells.get(id);
+        if (!d) { d = { id, x, y, r: r * 0.6, vx: 0, vy: 0, jig: 0.8, lx: 0, ly: 0, open: 0 }; cells.set(id, d); }
+        d.tx = x; d.ty = y; d.tr = r; d.c = c; d.n = n; d.m = mass; d.sh = sh; d.o = owner; d.zz = zz;
+        if (owner === meId) mine += mass;
+      }
+      myMass = mine;
+      const gone = [];
+      for (const [id, d] of cells) if (!seen.has(id)) { cells.delete(id); gone.push(d); }
+      gone.forEach(onGone);
+      updateMoods();
+      updateFood(m.f);
+      syncMoving(spikes, m.s || [], spikeGone);
+      syncMoving(ejected, m.e || [], ejectGone);
+      crown = m.k || null;
+      if (m.lb) renderLeaderboard(m.lb);
+      if (m.on) { online = m.on; renderOnline(); }
+    } else if (m.t === 'dead') {
+      setPlaying(false);
+      paused = false;
+      hapticNote('error');
+      showResult(m);
+    } else if (m.t === 'left') {
+      recordRound(m);
+      if (page === 'pgMain') renderMain();
+    } else if (m.t === 'ate') {
+      haptic(m.dead ? 'heavy' : 'medium');
+    } else if (m.t === 'ev') {
+      if (m.k === 'leader') toast(t('evLeader', m.a));
+      else if (m.k === 'crown') toast(t('evCrown', m.a, m.b, m.n));
+    } else if (m.t === 'bounty') {
+      hapticNote('success');
+    } else if (m.t === 'pop') {
+      shake = 16;
+      haptic('heavy');
+      setTimeout(() => haptic('heavy'), 90);
+    } else if (m.t === 'lost') {
+      haptic('rigid');
+    }
+  }
+
+  let toastTimer = 0;
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function renderLeaderboard(lb) {
+    const ol = $('lbList');
+    ol.innerHTML = '';
+    for (const [name, mass, human] of lb) {
+      const li = document.createElement('li');
+      li.textContent = `${name} — ${mass}`;
+      if (human) li.className = 'human';
+      ol.appendChild(li);
+    }
+  }
+
+  // ---------- меню ----------
+  const fmtTime = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
+  function setPlaying(on) {
+    playing = on;
+    document.body.classList.toggle('playing', on);
+    if (!on) { input.b = false; $('boost').classList.remove('on'); stopEject(); }
+  }
+
+  let page = 'pgMain';
+  function showMenu(id) {
+    $('death').classList.add('hidden');
+    $('menu').classList.remove('hidden');
+    for (const pg of document.querySelectorAll('#menu .page')) pg.classList.toggle('hidden', pg.id !== id);
+    page = id;
+    if (id === 'pgMain') renderMain();
+    if (id === 'pgStats') renderStats();
+    if (id === 'pgSettings') renderSettings();
+    // на главной «Назад» показываем только на паузе: он закрывает меню и возвращает в игру
+    if (inTelegram && tg.BackButton) id === 'pgMain' && !paused ? tg.BackButton.hide() : tg.BackButton.show();
+  }
+  const goMain = () => showMenu('pgMain');
+  if (inTelegram && tg.BackButton) tg.BackButton.onClick(() => {
+    if ($('menu').classList.contains('hidden')) return;
+    if (page !== 'pgMain') goMain();
+    else if (paused) resume();
+  });
+  document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { haptic('light'); showMenu(b.dataset.go); }));
+  document.querySelectorAll('.back').forEach((b) => (b.onclick = goMain));
+
+  // выбор цвета
+  const swatches = $('swatches');
+  PALETTE.forEach((col, i) => {
+    const b = document.createElement('button');
+    b.style.setProperty('--c', col);
+    b.onclick = () => { settings.color = i; saveSettings(); renderColor(); haptic('light'); };
+    swatches.appendChild(b);
+  });
+  function renderColor() {
+    $('blobPrev').style.setProperty('--c', PALETTE[settings.color]);
+    [...swatches.children].forEach((b, i) => { b.classList.toggle('sel', i === settings.color); b.setAttribute('aria-label', t('color', i + 1)); });
+  }
+  renderColor();
+
+  function renderMain() {
+    renderBestLine();
+    $('playBtn').textContent = paused ? t('continue') : t('play');
+    $('pauseNote').classList.toggle('hidden', !paused);
+    $('endBtn').classList.toggle('hidden', !paused);
+  }
+
+  function renderBestLine() {
+    $('bestLine').innerHTML = stats.games
+      ? t('bestLine', +stats.best || 0, +stats.games || 0)
+      : t('firstRound');
+  }
+
+  function renderStats() {
+    const items = [
+      [t('bestMass'), +stats.best || 0, true],
+      [t('longest'), fmtTime(stats.bestTime), true],
+      [t('rounds'), +stats.games || 0],
+      [t('totalTime'), fmtTime(stats.totalTime)],
+      [t('piecesEaten'), +stats.eaten || 0],
+      [t('playersEaten'), +stats.kills || 0],
+      [t('crownsTaken'), +stats.crowns || 0],
+      [t('avgLife'), fmtTime(stats.games ? Math.round(stats.totalTime / stats.games) : 0)],
+    ];
+    $('statsGrid').innerHTML = items
+      .map(([k, v, gold]) => `<div class="stat${gold ? ' gold' : ''}"><small>${k}</small><div>${v}</div></div>`)
+      .join('');
+  }
+
+  function renderSettings() {
+    document.querySelectorAll('[data-set]').forEach((b) => b.classList.toggle('on', !!settings[b.dataset.set]));
+    document.querySelectorAll('#themeSeg button').forEach((b) => b.classList.toggle('sel', b.dataset.theme === settings.theme));
+    document.querySelectorAll('#langSeg button').forEach((b) => b.classList.toggle('sel', b.dataset.lang === lang));
+  }
+  document.querySelectorAll('#langSeg button').forEach((b) => (b.onclick = () => {
+    settings.lang = b.dataset.lang; saveSettings(); lang = b.dataset.lang; applyLang(); renderSettings(); haptic('light');
+  }));
+  document.querySelectorAll('#themeSeg button').forEach((b) => (b.onclick = () => {
+    settings.theme = b.dataset.theme; saveSettings(); applyTheme(); renderSettings(); haptic('light');
+  }));
+  document.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => {
+    settings[b.dataset.set] = !settings[b.dataset.set];
+    saveSettings(); applySettings(); renderSettings(); haptic('light');
+  }));
+  // Сброс: в Telegram — системный диалог, в браузере — второе нажатие на ту же кнопку
+  let resetArmed = 0;
+  $('resetStats').onclick = () => {
+    const doReset = () => { stats = { ...STATS0 }; saveStats(); toast(t('statsReset')); };
+    if (tg && tg.showConfirm && inTelegram) return tg.showConfirm(t('confirmReset'), (ok) => ok && doReset());
+    if (resetArmed) { clearTimeout(resetArmed); resetArmed = 0; $('resetStats').textContent = t('resetStats'); doReset(); return; }
+    $('resetStats').textContent = t('confirmReset');
+    resetArmed = setTimeout(() => { resetArmed = 0; $('resetStats').textContent = t('resetStats'); }, 3000);
+  };
+
+  // итоги раунда
+  function recordRound(r) {
+    const isRecord = r.best > stats.best;
+    stats.games++;
+    stats.best = Math.max(stats.best, r.best);
+    stats.bestTime = Math.max(stats.bestTime, r.time);
+    stats.totalTime += r.time;
+    stats.eaten += r.eaten;
+    stats.kills += r.kills;
+    stats.crowns += r.crowns;
+    saveStats();
+    return isRecord && stats.games > 1;
+  }
+  function showResult(r) {
+    const rec = recordRound(r);
+    $('deathBy').textContent = t('eatenBy', r.by);
+    $('rBest').textContent = r.best;
+    $('rTime').textContent = fmtTime(r.time);
+    $('rEaten').textContent = r.eaten;
+    $('rCrowns').textContent = r.crowns;
+    $('newRecord').classList.toggle('hidden', !rec);
+    if (rec) setTimeout(() => hapticNote('success'), 300);
+    $('menu').classList.add('hidden');
+    $('death').classList.remove('hidden');
+    if (inTelegram && tg.BackButton) tg.BackButton.hide();
+  }
+
+  const DIFF_HINT = { easy: 'hintEasy', normal: 'hintNormal', hard: 'hintHard' };
+  if (!DIFF_HINT[settings.diff]) settings.diff = 'normal';
+  function renderMode() {
+    document.querySelectorAll('#diffSeg button').forEach((b) => b.classList.toggle('sel', b.dataset.diff === settings.diff));
+    $('diffHint').textContent = t(DIFF_HINT[settings.diff]);
+  }
+  document.querySelectorAll('#diffSeg button').forEach((b) => (b.onclick = () => {
+    settings.diff = b.dataset.diff; saveSettings(); renderMode(); haptic('light');
+  }));
+  renderMode();
+  const startSolo = () => play({ mode: 'solo', diff: settings.diff });
+  $('modeSolo').onclick = startSolo;
+  $('soloStart').onclick = startSolo;
+  $('modeOnline').onclick = () => play({ mode: 'online' });
+
+  // Войти в игру в нужной комнате. Арену с ботами при входе из меню создаём заново,
+  // а «Ещё раз» оставляет на той же арене.
+  function play(target, sameRoom = false) {
+    if (paused) { send({ t: 'leave' }); paused = false; } // новый режим из меню паузы — старый раунд завершаем
+    const name = nameInput.value.trim();
+    localStorage.setItem('blobName', name);
+    const join = () => send({ t: 'join', name: name || t('guest'), color: settings.color });
+    const fresh = target.mode === 'solo' && !sameRoom;
+    if (fresh || roomKey(target) !== roomKey(room) || !ws || ws.readyState !== 1) connect(target, join);
+    else join();
+    setPlaying(true);
+    $('menu').classList.add('hidden');
+    $('death').classList.add('hidden');
+    if (inTelegram && tg.BackButton) tg.BackButton.hide();
+    haptic('medium');
+  }
+  // Пауза: клетка замирает на месте, меню открывается поверх игры
+  function pause() {
+    if (!playing) return;
+    send({ t: 'pause' });
+    paused = true;
+    setPlaying(false);
+    goMain();
+  }
+  function resume() {
+    if (!paused) return;
+    send({ t: 'resume' });
+    paused = false;
+    setPlaying(true);
+    $('menu').classList.add('hidden');
+    if (inTelegram && tg.BackButton) tg.BackButton.hide();
+    haptic('light');
+  }
+  $('playBtn').onclick = () => { haptic('light'); paused ? resume() : showMenu('pgMode'); };
+  $('endBtn').onclick = () => { send({ t: 'leave' }); paused = false; renderMain(); haptic('light'); };
+  $('againBtn').onclick = () => play(room, true);
+  $('toMenuBtn').onclick = goMain;
+  $('exitBtn').onclick = pause;
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') playing ? pause() : paused && page === 'pgMain' && resume(); });
+  nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('playBtn').click(); });
+  // Перевести всё, что написано в разметке, и перерисовать тексты, которые собирает код
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+    renderColor();
+    renderMode();
+    renderOnline();
+    renderMain();
+    if (page === 'pgStats') renderStats();
+  }
+  applyLang();
+  goMain();
+
+  // ---------- управление ----------
+  const input = { a: 0, d: 0, b: false };
+  let stick = null; // для тача: точка, где палец коснулся экрана
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') stick = { ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') {
+      const dx = e.clientX - W / 2, dy = e.clientY - H / 2;
+      input.a = Math.atan2(dy, dx);
+      input.d = Math.min(1, Math.hypot(dx, dy) / (Math.min(W, H) * 0.22));
+    } else if (stick && e.pointerId === stick.id) {
+      stick.x = e.clientX; stick.y = e.clientY;
+      const dx = stick.x - stick.ox, dy = stick.y - stick.oy;
+      if (Math.hypot(dx, dy) > 4) {
+        input.a = Math.atan2(dy, dx);
+        input.d = Math.min(1, Math.hypot(dx, dy) / 55);
+      }
+    }
+  });
+  const endStick = (e) => { if (stick && e.pointerId === stick.id) stick = null; }; // направление сохраняется
+  addEventListener('pointerup', endStick);
+  addEventListener('pointercancel', endStick);
+
+  const boostBtn = $('boost');
+  const setBoost = (on) => { input.b = on; boostBtn.classList.toggle('on', on); if (on) haptic('light'); };
+  boostBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); setBoost(true); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => boostBtn.addEventListener(ev, () => setBoost(false)));
+  let ejectTimer = 0;
+  const ejectOnce = () => { if (playing) send({ t: 'eject', a: +input.a.toFixed(3) }); };
+  const startEject = () => { if (!playing || ejectTimer) return; ejectOnce(); haptic('light'); ejectTimer = setInterval(ejectOnce, 110); $('eject').classList.add('on'); };
+  const stopEject = () => { clearInterval(ejectTimer); ejectTimer = 0; $('eject').classList.remove('on'); };
+  $('eject').addEventListener('pointerdown', (e) => { e.stopPropagation(); startEject(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => $('eject').addEventListener(ev, stopEject));
+  addEventListener('keydown', (e) => { if (e.code === 'KeyW' && e.target !== nameInput && !e.repeat) startEject(); });
+  addEventListener('keyup', (e) => { if (e.code === 'KeyW') stopEject(); });
+  addEventListener('blur', stopEject);
+
+  const doSplit = () => { if (!playing) return; send({ t: 'split', a: +input.a.toFixed(3) }); haptic('medium'); };
+  const splitBtn = $('split');
+  splitBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); splitBtn.classList.add('on'); doSplit(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => splitBtn.addEventListener(ev, () => splitBtn.classList.remove('on')));
+  addEventListener('keydown', (e) => {
+    if (!playing || e.target === nameInput) return;
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) doSplit(); }
+    if (e.key === 'Shift' || e.code === 'KeyE') setBoost(true);
+  });
+  addEventListener('keyup', (e) => { if (e.key === 'Shift' || e.code === 'KeyE') setBoost(false); });
+
+  let lastSent = '';
+  setInterval(() => {
+    if (!playing) return;
+    const msg = { t: 'in', a: +input.a.toFixed(3), d: +input.d.toFixed(2), b: input.b };
+    const key = JSON.stringify(msg);
+    if (key !== lastSent) { send(msg); lastSent = key; }
+  }, 50);
+
+  // ---------- рендер ----------
+  // Внимание: t() — это перевод. Время кадра здесь всегда называется time.
+  const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const TAU = Math.PI * 2;
+  const rgbOf = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const rgba = (hex, a) => `rgba(${rgbOf(hex).join(',')},${a})`;
+  const mix = (a, b, k) => { const p = rgbOf(a), q = rgbOf(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * k)).join(',')})`; };
+  function shade(hex, k) {
+    return `rgb(${rgbOf(hex).map((v) => Math.max(0, Math.min(255, Math.round(v * k)))).join(',')})`;
+  }
+  const SKIN = PALETTE.map((c) => ({
+    hi: mix(c, '#ffffff', 0.5), base: c, deep: mix(c, '#2a1060', 0.34), line: mix(c, '#170a3a', 0.5), rim: rgba('#ffffff', 0.34), rim0: rgba('#ffffff', 0),
+  }));
+
+  // ---------- заготовки ----------
+  // Свечение, еду и колючки рисуем один раз в отдельные холсты и потом только копируем:
+  // это намного дешевле, чем shadowBlur на каждом кадре.
+  function sheet(w, h, draw) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'));
+    return c;
+  }
+  function spines(g, n, R, inner, tip, off) {
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a0 = off + (i / n) * TAU, a1 = off + ((i + 0.5) / n) * TAU, a2 = off + ((i + 1) / n) * TAU;
+      const p = (a, r) => [Math.cos(a) * r * R, Math.sin(a) * r * R];
+      if (!i) g.moveTo(...p(a0, inner));
+      g.quadraticCurveTo(...p(a1 - 0.05, inner * 1.02), ...p(a1, tip));
+      g.quadraticCurveTo(...p(a1 + 0.05, inner * 1.02), ...p(a2, inner));
+    }
+    g.closePath();
+  }
+  function buildSprites() {
+    const light = T === THEMES.light;
+    const S = {};
+    S.glow = PALETTE.map((c) => sheet(128, 128, (g) => {
+      const col = light ? '#3a3f78' : c;
+      const gr = g.createRadialGradient(64, 64, 30, 64, 64, 64);
+      gr.addColorStop(0, rgba(col, light ? 0.3 : 0.6));
+      gr.addColorStop(0.45, rgba(col, light ? 0.1 : 0.2));
+      gr.addColorStop(1, rgba(col, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    }));
+    // еда: гранёный кристалл и круглая икринка
+    const foodSprite = (c, kind) => sheet(64, 64, (g) => {
+      g.translate(32, 32);
+      if (settings.glow) {
+        const gr = g.createRadialGradient(0, 0, 4, 0, 0, 30);
+        gr.addColorStop(0, rgba(c, light ? 0.32 : 0.55)); gr.addColorStop(1, rgba(c, 0));
+        g.fillStyle = gr; g.fillRect(-32, -32, 64, 64);
+      }
+      if (kind === 0) {
+        const pts = [[0, -14], [10, 0], [0, 14], [-10, 0]];
+        const tone = [mix(c, '#ffffff', 0.25), mix(c, '#2a1060', 0.3), mix(c, '#2a1060', 0.12), mix(c, '#ffffff', 0.55)];
+        for (let i = 0; i < 4; i++) {
+          g.fillStyle = tone[i];
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(...pts[i]); g.lineTo(...pts[(i + 1) % 4]); g.closePath(); g.fill();
+        }
+      } else {
+        const gr = g.createRadialGradient(-4, -4, 1, 0, 0, 11);
+        gr.addColorStop(0, mix(c, '#ffffff', 0.75)); gr.addColorStop(0.45, c); gr.addColorStop(1, mix(c, '#2a1060', 0.35));
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 11, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(-4, -4, 2.4, 0, TAU); g.fill();
+      }
+    });
+    const fc = light ? PALETTE.map((c) => '#' + rgbOf(c).map((v) => Math.round(v * T.food).toString(16).padStart(2, '0')).join('')) : PALETTE;
+    S.food = [0, 1].map((k) => fc.map((c) => foodSprite(c, k)));
+
+    // колючка: два слоя шипов (крутятся навстречу) и ядро. Радиус колючки = 140 px заготовки
+    const line = T.spikeLine;
+    S.spikeBack = sheet(400, 400, (g) => {
+      g.translate(200, 200);
+      if (settings.glow) {
+        const gr = g.createRadialGradient(0, 0, 100, 0, 0, 200);
+        gr.addColorStop(0, rgba(line, light ? 0.25 : 0.42)); gr.addColorStop(1, rgba(line, 0));
+        g.fillStyle = gr; g.fillRect(-200, -200, 400, 400);
+      }
+      spines(g, 18, 140, 0.8, 1.2, 0);
+      g.fillStyle = light ? '#6fc793' : '#1b6a43'; g.fill();
+      g.lineWidth = 3; g.strokeStyle = rgba(line, 0.55); g.stroke();
+    });
+    S.spikeFront = sheet(400, 400, (g) => {
+      g.translate(200, 200);
+      spines(g, 14, 140, 0.76, 1.1, 0.2);
+      const gr = g.createRadialGradient(-35, -45, 10, 0, 0, 150);
+      gr.addColorStop(0, light ? '#d8f7e2' : '#3fae74'); gr.addColorStop(0.6, light ? '#8fdcae' : '#1a6b48'); gr.addColorStop(1, line);
+      g.fillStyle = gr; g.fill();
+      g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = line; g.stroke();
+      for (let i = 0; i < 9; i++) { // бородавки
+        const a = i * 2.4, r = 30 + (i * 37) % 62;
+        g.fillStyle = light ? 'rgba(31,125,75,.22)' : 'rgba(8,36,26,.4)';
+        g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, 7 + (i % 3) * 4, 0, TAU); g.fill();
+      }
+    });
+
+    // фон: бесшовная плитка с цветными туманностями
+    S.haze = sheet(256, 256, (g) => { // непрозрачная, иначе на стыках видны швы
+      g.fillStyle = T.bg; g.fillRect(0, 0, 256, 256);
+      for (const [x, y, r, c, a] of T.haze) {
+        for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) {
+          const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+          gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
+          g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+        }
+      }
+    });
+    // соты: плитка 208×360 px = 2 px на единицу мира
+    S.comb = ctx.createPattern(sheet(208, 360, (g) => {
+      g.strokeStyle = T.comb; g.lineWidth = 3;
+      const hex = (cx, cy) => {
+        g.beginPath();
+        for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(cx + Math.cos(a) * 120, cy + Math.sin(a) * 120); }
+        g.closePath(); g.stroke();
+      };
+      for (const [x, y] of [[0, 0], [208, 0], [104, 180], [0, 360], [208, 360]]) hex(x, y);
+    }), 'repeat');
+    return S;
+  }
+
+  // ---------- частицы ----------
+  const parts = []; // разлёт, втягивание, кольца и всплывающие числа — всё в координатах мира
+  const PART_MAX = 260;
+  const addPart = (p) => { if (parts.length < PART_MAX && !document.hidden) parts.push({ life: 0, ...p }); };
+  function burst(x, y, r, col, n, power = 1) {
+    if (!settings.glow) n = Math.ceil(n / 3);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, v = (120 + Math.random() * 320) * power;
+      addPart({ k: 'drop', x: x + Math.cos(a) * r * 0.5, y: y + Math.sin(a) * r * 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        r: 4 + Math.random() * Math.min(16, 3 + r * 0.12), col, max: 0.45 + Math.random() * 0.4 });
+    }
+    addPart({ k: 'ring', x, y, r, col, max: 0.45 });
+  }
+  const suck = (x, y, r, col, to) => addPart({ k: 'suck', x, y, r, col, to, max: 0.2 + Math.random() * 0.12 });
+  let shake = 0;
+
+  // Клетка пропала из снимка: её съели, она слилась со своей или просто ушла за край
+  function onGone(d) {
+    if (Math.abs(d.x - view.x) > view.half * 0.95 || Math.abs(d.y - view.y) > view.half * 0.95) return;
+    let eater = null;
+    for (const c of cells.values()) {
+      if (c.r > d.r * 0.9 && Math.hypot(c.tx - d.x, c.ty - d.y) < c.r + d.r && (!eater || c.r > eater.r)) eater = c;
+    }
+    if (!eater) return burst(d.x, d.y, d.r, PALETTE[d.c], 14);
+    eater.jig = 1;
+    if (eater.o === d.o) return; // слияние
+    eater.gulp = 1;
+    const n = settings.glow ? Math.min(18, 6 + d.r / 8) : 4;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, q = Math.random() * d.r;
+      suck(d.x + Math.cos(a) * q, d.y + Math.sin(a) * q, 5 + Math.random() * d.r * 0.18, PALETTE[d.c], eater.id);
+    }
+    addPart({ k: 'ring', x: d.x, y: d.y, r: d.r, col: PALETTE[d.c], max: 0.4 });
+    if (eater.o === meId && d.m) addPart({ k: 'num', x: d.x, y: d.y - d.r, text: `+${d.m}`, max: 1 });
+  }
+
+  // Настроение: охотится, боится или спокоен. Считаем на каждый снимок, а не на каждый кадр.
+  function updateMoods() {
+    const all = [...cells.values()];
+    for (const a of all) {
+      let mood = 0, best = 1e9, look = null;
+      for (const b of all) {
+        if (a.o === b.o) continue;
+        const gap = Math.hypot(a.tx - b.tx, a.ty - b.ty) - a.tr - b.tr;
+        if (b.m > a.m * 1.2 && gap < 60 + b.tr * 0.7) { if (mood !== 2 || gap < best) { mood = 2; best = gap; look = b; } }
+        else if (mood !== 2 && a.m > b.m * 1.2 && gap < 40 + a.tr * 0.6 && gap < best) { mood = 1; best = gap; look = b; }
+      }
+      a.mood = mood;
+      a.look = look && look.id;
+    }
+  }
+
+  // Еда: координаты у неё постоянные, поэтому пропавшую искру узнаём по ним
+  let foodKeys = new Map();
+  function updateFood(f) {
+    const next = new Map();
+    for (let i = 0; i < f.length; i += 3) next.set(f[i] * 10000 + f[i + 1], f[i + 2]);
+    if (!document.hidden) {
+      let left = 14;
+      for (const [key, c] of foodKeys) {
+        if (next.has(key)) continue;
+        const x = Math.floor(key / 10000), y = key % 10000;
+        for (const d of cells.values()) {
+          if (Math.hypot(d.tx - x, d.ty - y) > d.tr + 25) continue;
+          suck(x, y, 7, PALETTE[c], d.id);
+          d.jig = Math.max(d.jig || 0, 0.22);
+          left--;
+          break;
+        }
+        if (!left) break;
+      }
+    }
+    foodKeys = next;
+    food = f;
+  }
+  // Комки и колючки приходят с id, чтобы двигать их плавно между снимками
+  function syncMoving(map, arr, gone) {
+    const seen = new Set();
+    for (let i = 0; i < arr.length; i += 4) {
+      const [x, y, v, id] = [arr[i], arr[i + 1], arr[i + 2], arr[i + 3]];
+      seen.add(id);
+      let o = map.get(id);
+      if (!o) { o = { id, x, y, v, hit: 0 }; map.set(id, o); }
+      if (v > o.v) o.hit = 1; // колючку подкормили
+      o.tx = x; o.ty = y; o.v = v;
+    }
+    for (const [id, o] of map) if (!seen.has(id)) { map.delete(id); gone(o); }
+  }
+  const inView = (o) => Math.abs(o.x - view.x) < view.half * 0.95 && Math.abs(o.y - view.y) < view.half * 0.95;
+  const spikeGone = (o) => { if (inView(o)) burst(o.x, o.y, o.v, T.spikeLine, 26, 1.5); };
+  const ejectGone = (o) => {
+    for (const d of cells.values()) if (Math.hypot(d.tx - o.x, d.ty - o.y) < d.tr + 40) { suck(o.x, o.y, 20, PALETTE[o.v], d.id); d.jig = Math.max(d.jig || 0, 0.4); return; }
+  };
+
+  // ---------- клетка ----------
+  function blobPath(r, time, seed, jig) {
+    const n = Math.max(20, Math.min(64, Math.round(r * 0.8)));
+    const p = new Path2D();
+    const a3 = 0.022 + jig * 0.05, a5 = 0.012 + jig * 0.025, w = 1 + jig * 2;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU;
+      const rr = r * (1 + a3 * Math.sin(ang * 3 + time * 2.4 * w + seed) + a5 * Math.sin(ang * 5 - time * 3.1 * w + seed * 2));
+      p.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+    }
+    p.closePath();
+    return p;
+  }
+
+  const nameW = new Map(); // ширина имени при кегле 100
+  function drawName(name, y, r) {
+    if (!nameW.has(name)) {
+      if (nameW.size > 300) nameW.clear();
+      ctx.font = '800 100px system-ui, sans-serif';
+      nameW.set(name, Math.max(1, ctx.measureText(name).width));
+    }
+    const fs = Math.min(r * 0.32, (r * 1.5 / nameW.get(name)) * 100, 46);
+    if (fs < 8) return;
+    ctx.font = `800 ${fs}px system-ui, sans-serif`;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(2.5, fs * 0.2);
+    ctx.strokeStyle = T.nameStroke;
+    ctx.strokeText(name, 0, y);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(name, 0, y);
+  }
+
+  function drawFace(d, r, time) {
+    const eyeR = r * 0.18, ey = -r * 0.2;
+    ctx.fillStyle = 'rgba(255,70,120,.26)'; // румянец
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(side * r * 0.52, r * 0.06, r * 0.12, r * 0.075, 0, 0, TAU); ctx.fill(); }
+
+    const sleep = d.zz;
+    const blink = Math.sin(time * 0.9 + d.id * 1.7) > 0.985;
+    for (const side of [-1, 1]) {
+      const ex = side * r * 0.27;
+      if (sleep || blink) {
+        ctx.strokeStyle = '#1b1238'; ctx.lineWidth = Math.max(1.5, r * 0.045); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(ex, ey - eyeR * 0.2, eyeR * 0.75, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+        continue;
+      }
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(ex, ey, eyeR, eyeR * 1.12, 0, 0, TAU); ctx.fill();
+      const pr = eyeR * (d.mood === 2 ? 0.38 : 0.62);
+      const px = ex + d.lx * eyeR * 0.36, py = ey + d.ly * eyeR * 0.4;
+      ctx.fillStyle = '#1b1238';
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(px - pr * 0.32, py - pr * 0.38, pr * 0.32, 0, TAU); ctx.fill();
+    }
+
+    // рот: улыбка, раскрытый на охоте, маленькое «о» от страха
+    const open = Math.max(d.open, d.gulp || 0);
+    const my = r * 0.1;
+    if (d.mood === 2 && !sleep) {
+      ctx.fillStyle = '#3a0f33';
+      ctx.beginPath(); ctx.ellipse(Math.sin(time * 30) * r * 0.008, my + r * 0.02, r * 0.06, r * 0.075, 0, 0, TAU); ctx.fill();
+    } else if (open > 0.12 && !sleep) {
+      ctx.fillStyle = '#3a0f33';
+      ctx.beginPath(); ctx.ellipse(0, my + r * 0.02, r * 0.17, r * 0.15 * open, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ff7a9c';
+      ctx.beginPath(); ctx.ellipse(0, my + r * 0.02 + r * 0.08 * open, r * 0.1, r * 0.055 * open, 0, 0, TAU); ctx.fill();
+    } else {
+      ctx.strokeStyle = '#3a0f33'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, r * 0.04);
+      ctx.beginPath(); ctx.arc(0, my - r * 0.07, r * 0.13, 0.18 * Math.PI, 0.82 * Math.PI); ctx.stroke();
+    }
+  }
+
+  function drawCell(d, time) {
+    const k = SKIN[d.c] || SKIN[0];
+    const s = cam.scale;
+    const x = (d.x - cam.x) * s + W / 2, y = (d.y - cam.y) * s + H / 2, r = d.r * s;
+    if (x + r * 1.7 < 0 || y + r * 1.7 < 0 || x - r * 1.7 > W || y - r * 1.7 > H) return;
+
+    if (settings.glow) {
+      const g = r * 2, oy = T === THEMES.light ? r * 0.14 : 0; // в светлой теме это мягкая тень
+      ctx.drawImage(sprites.glow[d.c] || sprites.glow[0], x - g, y - g + oy, g * 2, g * 2);
+    }
+    const jig = d.jig || 0;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // тело слегка вытягивается по ходу движения
+    const sp = Math.hypot(d.vx, d.vy);
+    const st = Math.min(0.1, sp * 0.005);
+    ctx.save();
+    if (st > 0.004) { const a = Math.atan2(d.vy, d.vx); ctx.rotate(a); ctx.scale(1 + st, 1 - st); ctx.rotate(-a); }
+    const body = blobPath(r, time, d.id, jig);
+    let g = ctx.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.05, 0, 0, r * 1.05);
+    g.addColorStop(0, k.hi); g.addColorStop(0.5, k.base); g.addColorStop(1, k.deep);
+    ctx.fillStyle = g; ctx.fill(body);
+    if (r > 16) {
+      // пузырьки внутри медленно плавают
+      ctx.fillStyle = k.deep;
+      ctx.globalAlpha = 0.22;
+      for (let i = 0; i < 6; i++) {
+        const a = d.id * 1.3 + i * 1.9 + time * (i % 2 ? 0.16 : -0.12), q = r * (0.48 + 0.2 * Math.sin(i * 2.1 + d.id));
+        ctx.beginPath(); ctx.arc(Math.cos(a) * q, Math.sin(a) * q, r * (0.06 + (i % 3) * 0.035), 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // светлая кромка мембраны
+      g = ctx.createRadialGradient(0, 0, r * 0.74, 0, 0, r);
+      g.addColorStop(0, k.rim0); g.addColorStop(0.75, k.rim); g.addColorStop(1, k.rim0);
+      ctx.fillStyle = g; ctx.fill(body);
+    }
+    ctx.lineWidth = Math.max(1.5, r * 0.045);
+    ctx.strokeStyle = k.line;
+    ctx.stroke(body);
+    // блики
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.beginPath(); ctx.ellipse(-r * 0.46, -r * 0.62, r * 0.2, r * 0.085, -0.65, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(-r * 0.72, -r * 0.34, r * 0.045, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    if (r > 7) drawFace(d, r, time);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (r > 20) drawName(d.n, r * 0.46, r);
+    if (d.zz) {
+      ctx.font = `800 ${Math.max(12, r * 0.35)}px system-ui, sans-serif`;
+      ctx.fillStyle = `rgba(${T.ink},${0.6 + 0.3 * Math.sin(time * 3)})`;
+      ctx.fillText('z z', r * 0.55, -r * 0.95 - Math.sin(time * 2) * 4);
+    }
+    if (d.sh) { // защитный пузырь новичка
+      const R = r * 1.12 + 6;
+      g = ctx.createRadialGradient(0, 0, R * 0.7, 0, 0, R);
+      g.addColorStop(0, 'rgba(120,220,255,0)'); g.addColorStop(1, `rgba(120,220,255,${0.3 + 0.12 * Math.sin(time * 6)})`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.lineWidth = 2; ctx.setLineDash([R * 0.5, R * 0.16]); ctx.lineDashOffset = -time * 40;
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  // Колючка: чем больше её накормили, тем краснее ядро
+  function drawSpike(o, time) {
+    const s = cam.scale;
+    const x = (o.x - cam.x) * s + W / 2, y = (o.y - cam.y) * s + H / 2, r = o.v * s * (1 + o.hit * 0.08);
+    const h = (r / 140) * 200;
+    if (x + h < 0 || y + h < 0 || x - h > W || y - h > H) return;
+    const rot = time * 0.22 + o.id;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot); ctx.drawImage(sprites.spikeBack, -h, -h, h * 2, h * 2);
+    ctx.rotate(-rot * 2); ctx.drawImage(sprites.spikeFront, -h, -h, h * 2, h * 2);
+    const charge = Math.max(0, Math.min(1, (o.v - 64) / 20));
+    const cr = r * (0.3 + 0.03 * Math.sin(time * 3 + o.id) + charge * 0.12);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, cr);
+    const core = charge > 0.05 ? '#ff6a3d' : T.spikeLine;
+    g.addColorStop(0, charge > 0.05 ? '#ffe9a8' : '#eafff2'); g.addColorStop(0.45, rgba(core, 0.85)); g.addColorStop(1, rgba(core, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, cr, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCrownShape(x, y, w, t) {
+    const h = w * 0.62;
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 3) * w * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, 0);
+    ctx.lineTo(-w / 2, -h * 0.75);
+    ctx.lineTo(-w / 4, -h * 0.35);
+    ctx.lineTo(0, -h);
+    ctx.lineTo(w / 4, -h * 0.35);
+    ctx.lineTo(w / 2, -h * 0.75);
+    ctx.lineTo(w / 2, 0);
+    ctx.closePath();
+    ctx.shadowColor = '#ffd93d';
+    ctx.shadowBlur = FX() * (14);
+    const g = ctx.createLinearGradient(0, -h, 0, 0);
+    g.addColorStop(0, '#fff3a0');
+    g.addColorStop(1, '#f0a500');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.shadowBlur = FX() * (0);
+    ctx.lineWidth = Math.max(1.5, w * 0.05);
+    ctx.strokeStyle = '#8a5a00';
+    ctx.stroke();
+    ctx.fillStyle = '#ff5c8a';
+    ctx.beginPath(); ctx.arc(0, -h * 0.32, w * 0.07, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Корона над лидером, а если он за экраном — золотая стрелка у края
+  function drawCrown(t) {
+    if (!crown) return;
+    const [pid, pieceId, wx, wy, bounty] = crown;
+    const s = cam.scale;
+    const d = cells.get(pieceId);
+    const x = ((d ? d.x : wx) - cam.x) * s + W / 2;
+    const y = ((d ? d.y : wy) - cam.y) * s + H / 2;
+    const r = d ? d.r * s : 0;
+    const label = `+${bounty}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (d && x > -r && x < W + r && y > -r && y < H + r) {
+      const w = Math.max(26, Math.min(80, r * 0.9));
+      drawCrownShape(x, y - r - 6, w, t);
+      if (pid !== meId) {
+        ctx.font = `800 ${Math.max(12, w * 0.32)}px system-ui, sans-serif`;
+        ctx.lineWidth = 3; ctx.strokeStyle = T.goldStroke;
+        ctx.strokeText(label, x, y - r - w * 0.62 - 16);
+        ctx.fillStyle = T.gold;
+        ctx.fillText(label, x, y - r - w * 0.62 - 16);
+      }
+      return;
+    }
+    if (pid === meId) return;
+    const ang = Math.atan2(y - H / 2, x - W / 2);
+    const m = 34;
+    const k = Math.min((W / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (H / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
+    const ax = W / 2 + Math.cos(ang) * k, ay = H / 2 + Math.sin(ang) * k;
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(ang);
+    ctx.fillStyle = T.gold;
+    ctx.shadowColor = T.gold;
+    ctx.shadowBlur = FX() * (10 + 6 * Math.sin(t * 5));
+    ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -11); ctx.lineTo(-8, 11); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.font = '800 13px system-ui, sans-serif';
+    ctx.fillStyle = T.gold;
+    ctx.fillText(`👑 ${label}`, ax - Math.cos(ang) * 30, ay - Math.sin(ang) * 26);
+  }
+
+  // ---------- фон ----------
+  const motes = Array.from({ length: 46 }, (_, i) => ({ x: Math.random(), y: Math.random(), z: 0.25 + Math.random() * 0.5, r: 1 + Math.random() * 3.5, p: i }));
+  let offX = 0, offY = 0; // накопленный сдвиг дальнего плана: зум его не дёргает
+  const mod = (a, n) => ((a % n) + n) % n;
+  let vignette = null, vigKey = '';
+  function drawBack(time) {
+    ctx.fillStyle = T.bg;
+    ctx.fillRect(0, 0, W, H);
+    const size = Math.ceil(Math.max(W, H, 700) * 1.1);
+    for (let x = -mod(offX * 0.35, size); x < W; x += size) {
+      for (let y = -mod(offY * 0.35, size); y < H; y += size) ctx.drawImage(sprites.haze, Math.floor(x), Math.floor(y), size + 1, size + 1);
+    }
+    const s = cam.scale;
+    const l = (0 - cam.x) * s + W / 2, tp = (0 - cam.y) * s + H / 2, ww = world.w * s, wh = world.h * s;
+    // соты
+    ctx.save();
+    ctx.translate(l, tp);
+    ctx.scale(s / 2, s / 2);
+    ctx.fillStyle = sprites.comb;
+    const q = 2 / s;
+    const ax = Math.max(0, -l * q), ay = Math.max(0, -tp * q), bx = Math.min(world.w * 2, (W - l) * q), by = Math.min(world.h * 2, (H - tp) * q);
+    if (bx > ax && by > ay) ctx.fillRect(ax, ay, bx - ax, by - ay);
+    ctx.restore();
+    // пузырьки дальнего плана
+    if (settings.glow) {
+      ctx.lineWidth = 1;
+      for (const m of motes) {
+        const x = mod(m.x * W - offX * m.z + Math.sin(time * 0.3 + m.p) * 14, W + 20) - 10;
+        const y = mod(m.y * H - offY * m.z - (calm ? 0 : time * 9 * m.z), H + 20) - 10;
+        ctx.fillStyle = ctx.strokeStyle = `rgba(${T.mote},${0.1 + m.z * 0.26})`;
+        ctx.beginPath(); ctx.arc(x, y, m.r, 0, TAU);
+        m.r > 2.6 ? ctx.stroke() : ctx.fill();
+      }
+    }
+    // за краем мира темнее, сама граница светится
+    ctx.fillStyle = T.outside;
+    if (l > 0) ctx.fillRect(0, 0, l, H);
+    if (l + ww < W) ctx.fillRect(l + ww, 0, W - l - ww, H);
+    if (tp > 0) ctx.fillRect(Math.max(0, l), 0, Math.min(W, l + ww) - Math.max(0, l), tp);
+    if (tp + wh < H) ctx.fillRect(Math.max(0, l), tp + wh, Math.min(W, l + ww) - Math.max(0, l), H - tp - wh);
+    if (l > -20 || tp > -20 || l + ww < W + 20 || tp + wh < H + 20) {
+      ctx.strokeStyle = T.border;
+      for (const [w, a] of settings.glow ? [[26, 0.1], [14, 0.2], [4, 1]] : [[4, 1]]) { ctx.globalAlpha = a; ctx.lineWidth = w; ctx.strokeRect(l, tp, ww, wh); }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function drawVignette() {
+    const key = `${W}x${H}${T.bg}`;
+    if (key !== vigKey) {
+      vigKey = key;
+      vignette = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.56);
+      vignette.addColorStop(0, `rgba(${T.vig},0)`); vignette.addColorStop(1, `rgba(${T.vig},${T.vigA})`);
+    }
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawParts(dt, toX, toY, s) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.life += dt;
+      const q = p.life / p.max;
+      if (q >= 1) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
+      if (p.k === 'suck') {
+        const d = cells.get(p.to);
+        if (!d) { p.life = p.max; continue; }
+        const e = q * q;
+        ctx.fillStyle = p.col;
+        ctx.beginPath(); ctx.arc(toX(p.x + (d.x - p.x) * e), toY(p.y + (d.y - p.y) * e), Math.max(0.5, p.r * s * (1 - q * 0.7)), 0, TAU); ctx.fill();
+      } else if (p.k === 'drop') {
+        const f = Math.exp(-3.2 * dt);
+        p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt;
+        ctx.fillStyle = p.col; ctx.globalAlpha = 1 - q * q;
+        ctx.beginPath(); ctx.arc(toX(p.x), toY(p.y), Math.max(0.5, p.r * s * (1 - q * 0.6)), 0, TAU); ctx.fill();
+      } else if (p.k === 'ring') {
+        ctx.strokeStyle = p.col; ctx.globalAlpha = (1 - q) * 0.8; ctx.lineWidth = Math.max(1, 9 * s * (1 - q));
+        ctx.beginPath(); ctx.arc(toX(p.x), toY(p.y), p.r * s * (0.8 + (1 - (1 - q) ** 3) * 0.9), 0, TAU); ctx.stroke();
+      } else {
+        ctx.globalAlpha = Math.min(1, (1 - q) * 2);
+        ctx.font = '800 20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = T.goldStroke; ctx.fillStyle = T.gold;
+        const y = toY(p.y) - 46 * (1 - (1 - q) ** 2);
+        ctx.strokeText(p.text, toX(p.x), y); ctx.fillText(p.text, toX(p.x), y);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  let lastT = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame); // первым делом: ошибка в одном кадре не должна остановить игру
+    const dt = Math.max(0, Math.min(0.1, (now - lastT) / 1000));
+    lastT = now;
+    const time = now / 1000;
+    if (!sprites) sprites = buildSprites();
+    const k = Math.min(1, dt * 12);
+
+    for (const d of cells.values()) {
+      const nx = d.x + (d.tx - d.x) * k, ny = d.y + (d.ty - d.y) * k;
+      d.vx += ((nx - d.x) / Math.max(dt, 0.001) * 0.05 - d.vx) * 0.2;
+      d.vy += ((ny - d.y) / Math.max(dt, 0.001) * 0.05 - d.vy) * 0.2;
+      d.x = nx; d.y = ny;
+      d.r += (d.tr - d.r) * Math.min(1, dt * 8);
+      d.jig = (d.jig || 0) * Math.exp(-4 * dt);
+      d.gulp = (d.gulp || 0) * Math.exp(-5 * dt);
+      d.open = (d.open || 0) + ((d.mood === 1 ? 1 : 0) - (d.open || 0)) * Math.min(1, dt * 9);
+      // взгляд: на добычу или угрозу, иначе по ходу движения
+      const at = d.look && cells.get(d.look);
+      const vx = at ? at.x - d.x : d.vx, vy = at ? at.y - d.y : d.vy, vl = Math.hypot(vx, vy);
+      const e = Math.min(1, dt * 8);
+      d.lx = (d.lx || 0) + ((vl > 0.5 ? vx / vl : 0) - (d.lx || 0)) * e;
+      d.ly = (d.ly || 0) + ((vl > 0.5 ? vy / vl : 0) - (d.ly || 0)) * e;
+      if (playing && input.b && d.o === meId && d.m > 20 && Math.random() < dt * 30) { // след рывка
+        const a = input.a + Math.PI + (Math.random() - 0.5);
+        addPart({ k: 'drop', x: d.x + Math.cos(a) * d.r, y: d.y + Math.sin(a) * d.r, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, r: 4 + d.r * 0.08, col: PALETTE[d.c], max: 0.5 });
+      }
+    }
+    for (const map of [ejected, spikes]) for (const o of map.values()) {
+      o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k;
+      o.hit *= Math.exp(-6 * dt);
+    }
+
+    const px = cam.x, py = cam.y;
+    cam.x += (view.x - cam.x) * Math.min(1, dt * 10);
+    cam.y += (view.y - cam.y) * Math.min(1, dt * 10);
+    const targetScale = (Math.max(W, H) / 2) / (view.half * 0.85);
+    cam.scale += (targetScale - cam.scale) * Math.min(1, dt * 3);
+    const s = cam.scale;
+    offX += (cam.x - px) * s; offY += (cam.y - py) * s;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawBack(time);
+    shake *= Math.exp(-6 * dt);
+    if (shake > 0.3 && !calm) ctx.translate(Math.sin(time * 71) * shake, Math.cos(time * 83) * shake);
+
+    const toX = (wx) => (wx - cam.x) * s + W / 2;
+    const toY = (wy) => (wy - cam.y) * s + H / 2;
+
+    // еда
+    const fr = Math.max(2.8, 8 * s);
+    for (let i = 0; i < food.length; i += 3) {
+      const x = toX(food[i]), y = toY(food[i + 1]);
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      const h = food[i] * 7 + food[i + 1] * 13;
+      const rr = (fr * (1 + 0.14 * Math.sin(time * 3 + h)) / 14) * 32;
+      ctx.drawImage(sprites.food[h % 3 ? 0 : 1][food[i + 2]] || sprites.food[0][0], x - rr, y - rr, rr * 2, rr * 2);
+    }
+
+    // выстреленные комки массы
+    const er = 25 * s; // ≈ radius(13)
+    for (const o of ejected.values()) {
+      const x = toX(o.x), y = toY(o.y);
+      if (x < -er || y < -er || x > W + er || y > H + er) continue;
+      const c = SKIN[o.v] || SKIN[0];
+      ctx.beginPath(); ctx.arc(x, y, er, 0, TAU);
+      ctx.fillStyle = c.base; ctx.fill();
+      ctx.lineWidth = Math.max(1.5, er * 0.12); ctx.strokeStyle = c.line; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      ctx.beginPath(); ctx.ellipse(x - er * 0.35, y - er * 0.45, er * 0.28, er * 0.15, -0.6, 0, TAU); ctx.fill();
+    }
+
+    // клетки и колючки вперемешку по размеру: мелкие прячутся под колючкой, крупные лежат сверху
+    const list = [...cells.values()].map((d) => [d.r, d, 0]);
+    for (const o of spikes.values()) list.push([o.v, o, 1]);
+    list.sort((a, b) => a[0] - b[0]);
+    for (const [, d, isSpike] of list) isSpike ? drawSpike(d, time) : drawCell(d, time);
+    drawParts(dt, toX, toY, s);
+    drawCrown(time);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawVignette();
+
+    // виртуальный джойстик
+    if (stick && playing) {
+      ctx.fillStyle = `rgba(${T.ink},0.07)`; ctx.strokeStyle = `rgba(${T.ink},0.28)`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(stick.ox, stick.oy, 55, 0, TAU); ctx.fill(); ctx.stroke();
+      const dx = stick.x - stick.ox, dy = stick.y - stick.oy, l = Math.hypot(dx, dy), m = Math.min(l, 55) / (l || 1);
+      ctx.fillStyle = `rgba(${T.ink},0.4)`;
+      ctx.beginPath(); ctx.arc(stick.ox + dx * m, stick.oy + dy * m, 22, 0, TAU); ctx.fill();
+    }
+
+    const setText = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
+    setText('mass', playing && myMass ? t('mass', myMass) : '');
+    setText('crownHud', playing && crown && crown[0] === meId ? t('kingHud', crown[4]) : '');
+  }
+
+  connect({ mode: 'online' }); // в меню на фоне видна общая арена
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Глазастик: найди предмет</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Pacifico&display=swap">
+<style>
+:root{color-scheme:light;--ink:#241d96;--blue:#6c6ef2;--coral:#f55c5c;--red:#c42f3f;--yel:#f7dd4e;--paper:#fff7f0;--pink:#fedfd3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--blue);color:var(--ink);font:700 16px/1.4 Nunito,"Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#scene{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#scene.drag{cursor:grabbing}
+#hud>*{position:fixed}
+#where{left:16px;top:14px;display:flex;gap:10px;align-items:center;background:var(--paper);border:2px solid;border-radius:12px;padding:6px 8px 6px 14px;font-weight:900;max-width:calc(100% - 96px)}
+#cnt{background:var(--yel);border:2px solid;border-radius:8px;padding:1px 9px}
+#tools{right:14px;top:14px;display:grid;gap:8px}
+button{font:900 17px/1 Nunito,"Trebuchet MS",sans-serif;color:var(--ink);cursor:pointer;border:2px solid var(--ink);background:var(--paper);border-radius:12px}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#tools button{width:46px;height:46px;padding:0;display:grid;place-items:center}
+#tools button:hover,.alt:hover{background:var(--pink)}
+#tools svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#hint{background:linear-gradient(0deg,var(--yel) calc(var(--k,1)*100%),var(--paper) 0)!important}
+#hint:disabled{cursor:default}
+#panel{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px)}
+#panel.grow{opacity:.0;pointer-events:none}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(96px,128px));background:var(--ink);gap:2px;border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+li{background:var(--pink);display:grid;justify-items:center;align-content:space-between;padding:8px 6px 6px;position:relative;height:104px;transition:background .3s}
+li b{font-weight:900;font-size:14px;line-height:1.05;text-align:center;min-height:29px;display:grid;place-items:center}
+li b::first-letter{color:var(--red)}
+li canvas{width:52px;height:52px}
+li i{position:absolute;inset:auto 0 6px;text-align:center;font-style:normal;font-weight:900;font-size:13px;opacity:0}
+li.ok{background:var(--yel)}
+li.ok canvas{opacity:.35;transform:translateY(-6px) scale(.8)}
+li.ok i{opacity:1}
+.card{background:var(--paper);border:2px solid;border-radius:18px;padding:18px 26px 20px;text-align:center;width:min(500px,calc(100vw - 24px))}
+h1{font:400 clamp(38px,8vw,52px)/1.15 Pacifico,cursive;margin:0 0 18px;color:var(--red)}
+h2{font:900 30px/1.1 Nunito,"Trebuchet MS",sans-serif;margin:2px 0 0}
+p{margin:6px auto 14px;text-wrap:balance}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.row button{min-height:48px;padding:0 26px;font-size:18px}
+.go{background:var(--yel)}
+.go:hover{background:#ffe96f}
+#toast{position:fixed;left:50%;top:70px;transform:translate(-50%,-20px);background:var(--ink);color:var(--paper);border-radius:12px;padding:9px 16px;opacity:0;transition:.25s;pointer-events:none;width:max-content;max-width:calc(100% - 32px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:820px){ul{grid-template-columns:repeat(min(var(--n),4),minmax(0,112px))}li{height:84px;padding:5px 3px}li b{font-size:13px;min-height:27px}li canvas{width:42px;height:42px}#where{font-size:14px}}
+@media(max-height:560px){li{height:64px}li canvas{width:32px;height:32px}li b{min-height:15px}.card{padding:10px 20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Живая картина: ищи предметы из списка внизу"></canvas>
+<div id="hud" hidden>
+  <div id="where"><span id="lvl"></span><span id="cnt"></span></div>
+  <div id="tools">
+    <button id="hint" aria-label="Подсказка" title="Подсказка"><svg viewBox="0 0 24 24"><path d="M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM9.5 21h5"/></svg></button>
+    <button id="in" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="out" aria-label="Отдалить" title="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="snd" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16.5 9a4 4 0 0 1 0 6"/><path class="x" d="M3 3l18 18"/></svg></button>
+  </div>
+</div>
+<div id="panel"></div>
+<div id="toast" role="status"></div>
+<script src="art.js"></script>
+<script src="people.js"></script>
+<script src="world.js"></script>
+<script src="life.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бизнес-тайкун</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a lively tycoon game, warm and a little toy-like
+   IDEA an exploded architectural cutaway model of your street, like a real-estate isometric poster
+   PICTURE real-time 3D isometric diorama (city.js, three.js) with soft shadows and night lights: the chosen building cut open floor by floor, roof lifted on dashed guides, tiny staff at work
+   COLOUR steel-blue sky, cream and glass buildings, warm interiors, hot pink accent, green/red only for money
+   TYPE Unbounded for titles and figures + Manrope for text
+   LAYOUT laptop: stats bar, scene fills the left, 400px control panel right; phone: bar, scene 56svh, panel below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#151a24);--card:light-dark(#f3f5f9,#1e2532);--line:light-dark(#e1e5ed,#2d3546);--ink:light-dark(#1b2130,#eef1f7);--mut:light-dark(#5b6477,#9ba5b9);--acc:#ff4f7b;--pos:light-dark(#11845a,#45d39a);--neg:light-dark(#cf3a2f,#ff7b70);--sky1:light-dark(#5b7a98,#16212f);--sky2:light-dark(#b3c4d4,#3c4f66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+h1,h2,h3,.fig b{font-family:Unbounded,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 16px;background:#1b2130;color:#fff}
+.top h1{font-size:17px;margin-right:auto}
+.top h1 i{color:var(--acc);font-style:normal}
+.st{display:grid;line-height:1.2}
+.st span{font-size:13px;color:#aab3c5}
+.st b{font-family:Unbounded,sans-serif;font-size:16px;font-weight:500;white-space:nowrap}
+.lv{width:150px}
+.lv .bar{margin-top:6px;background:#ffffff26}
+.spd{display:flex;gap:4px}
+.spd button{min-height:36px;min-width:44px;border-radius:10px;border:1px solid #ffffff30;background:transparent;color:#fff;font:700 14px Manrope,sans-serif;cursor:pointer}
+.spd button.on{background:var(--acc);border-color:var(--acc)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
+#scene{position:relative;background:linear-gradient(var(--sky1),var(--sky2));overflow:hidden}
+.gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.gl:active{cursor:grabbing}
+#scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,#0a122438 100%)}
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.lab{position:absolute;left:0;top:0;display:grid;justify-items:center;padding:5px 12px 6px;border:0;border-radius:12px;background:#ffffff;color:#1b2130;font:600 13px/1.25 Manrope,system-ui,sans-serif;white-space:nowrap;pointer-events:auto;cursor:pointer;box-shadow:0 6px 16px #0a122433}
+.lab::after{content:"";position:absolute;bottom:-5px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:3px;background:inherit;transform:rotate(45deg)}
+.lab b{font:500 13px/1.25 Unbounded,system-ui,sans-serif}
+.lab.mine{background:#1b2130;color:#fff}.lab.sale{background:#d92e5c;color:#fff}.lab.broke{background:#5d636d;color:#fff}
+.lab.sel{z-index:2}.lab.sel b{font-size:15px}
+.pop{position:absolute;color:#fff;background:#11845a;border-radius:99px;padding:2px 10px;font:800 15px Manrope,system-ui,sans-serif;white-space:nowrap;animation:coin 1.5s ease-out forwards}
+.pop.bad{background:#cf3a2f}
+#nogl{position:absolute;inset:0;margin:auto;height:max-content;padding:0 24px;text-align:center;color:#fff;font-weight:700}
+#tod{position:absolute;right:12px;top:12px;z-index:3;min-height:40px;padding:0 14px;border:0;border-radius:12px;background:#1b2130e6;color:#fff;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer}
+#toasts{position:absolute;top:12px;left:12px;right:150px;z-index:3;display:grid;justify-items:start;gap:8px;pointer-events:none}
+.t{background:#ffffffee;color:#1b2130;padding:8px 12px;border-radius:12px;font-size:14px;font-weight:600;max-width:420px;box-shadow:0 4px 14px #0002;animation:tin .25s}
+.t.bad{background:#ffe3df}.t.good{background:#ffe1ea}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+.nav{position:absolute;z-index:3;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#1b2130e6;color:#fff;border-radius:16px;padding:4px;max-width:calc(100% - 24px)}
+.nav button{width:44px;height:40px;border:0;border-radius:12px;background:#ffffff1a;color:#fff;font:700 20px Manrope,sans-serif;cursor:pointer}
+.nav span{font-size:14px;font-weight:700;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panel{overflow:auto;background:var(--bg);border-left:1px solid var(--line)}
+.tabs{position:sticky;top:0;z-index:2;display:flex;gap:2px;padding:8px 10px 0;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tab{flex:none;min-height:44px;padding:0 9px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);font:700 15px Manrope,sans-serif;cursor:pointer}
+.tab.on{color:var(--ink);border-color:var(--acc)}
+.pc{padding:18px 16px 40px;display:grid;gap:16px}
+.pc h2{font-size:22px}
+.pc h3{font-size:14px;font-weight:500;margin-top:6px}
+.mut{color:var(--mut);font-size:14px;margin:0}
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kp div{background:var(--card);border-radius:14px;padding:10px 12px;display:grid}
+.kp span{font-size:13px;color:var(--mut)}
+.kp b{font-family:Unbounded,sans-serif;font-weight:500;font-size:17px;white-space:nowrap}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--acc)}
+.meter{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px}
+.meter b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ch{display:flex;align-items:flex-end;gap:4px;height:80px;border-bottom:1px solid var(--line)}
+.ch i{flex:1;background:var(--pos);border-radius:4px 4px 0 0;min-height:3px}
+.ch i.n{background:var(--neg)}
+.warn{background:#ffe3df;color:#8a1d14;border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px}
+.b{min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer;text-align:left}
+.b:hover:not(:disabled){border-color:var(--acc)}
+.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.b small{display:block;font-weight:600;font-size:13px;opacity:.8}
+.b.sm{min-height:40px;padding:4px 12px;text-align:center}
+.wide{width:100%}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.acts{display:grid;gap:8px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fc{border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px;cursor:pointer}
+.fc.on{border-color:var(--acc);box-shadow:0 0 0 2px #ff4f7b33}
+.fh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sw{width:16px;height:16px;border-radius:5px;flex:none;border:1px solid #0002}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.row>span{color:var(--mut);margin-right:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:700 13px Manrope,sans-serif;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:disabled{opacity:.45}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.lr p{margin:0;font-size:14px;color:var(--mut)}
+.lr .acts{grid-template-columns:auto auto}
+.sk{display:grid;grid-template-columns:minmax(0,1fr) 70px auto;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.sk svg{width:70px;height:28px}
+.log p{margin:0;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log span{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:6px}
+.ov{position:fixed;inset:0;z-index:20;background:#0b0f18a6;display:grid;place-items:center;padding:16px}
+.md{background:var(--bg);color:var(--ink);border-radius:22px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:24px;display:grid;gap:14px}
+.md h2{font-size:26px}
+.md p{margin:0}
+.md ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.dir{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:15px Manrope,sans-serif;cursor:pointer}
+.dir b{display:flex;align-items:center;gap:8px}
+.dir b::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--c)}
+.dir span{font-weight:800;white-space:nowrap}
+.dir small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.dir:disabled{opacity:.5;cursor:not-allowed}
+.dir:hover:not(:disabled){border-color:var(--acc)}
+input[type=text]{font:16px Manrope,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.alarm{animation:blink .7s steps(2) infinite}
+@keyframes blink{50%{opacity:.5}}
+@keyframes coin{0%{transform:translateY(0) scale(.4);opacity:0}15%{transform:translateY(-6px) scale(1);opacity:1}to{transform:translateY(-46px);opacity:0}}
+#cf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#cf i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;animation:fall 2.3s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+.up{animation:up .9s ease-out}
+@keyframes up{from{color:#45d39a;transform:scale(1.12)}}
+.st b{transform-origin:0 50%}
+@media(max-width:820px){html,body{height:auto}body{display:block;overflow:auto}main{display:block}#scene{height:56svh;min-height:340px}#panel{border:0;overflow:visible}.lv{width:120px}.top{gap:8px 16px}.top h1{width:100%}}
+@media(prefers-reduced-motion:reduce){.t,.alarm,.up{animation:none}#cf,.pop{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Бизнес<i>·</i>тайкун</h1>
+  <div class="st"><span>Личный счёт</span><b id="cash">—</b></div>
+  <div class="st"><span>Состояние · цель $1 млрд</span><b id="net">—</b></div>
+  <div class="st lv"><span id="lvt">Уровень 1</span><div class="bar"><i id="lvb"></i></div></div>
+  <div class="st"><span id="date">Год 1</span><b id="mk">Рынок в норме</b></div>
+  <div class="spd" role="group" aria-label="Скорость игры">
+    <button data-a="spd" data-i="0">Пауза</button><button data-a="spd" data-i="1">1×</button><button data-a="spd" data-i="3">3×</button><button data-a="spd" data-i="10">10×</button>
+  </div>
+</header>
+<main>
+  <section id="scene" aria-label="Улица с вашими зданиями">
+    <div id="labels"></div>
+    <p id="nogl" hidden>Браузер не смог включить 3D-графику. Играть можно через панель управления.</p>
+    <div id="cf" aria-hidden="true"></div>
+    <div id="toasts" aria-live="polite"></div>
+    <button id="tod" data-a="tod">Время: авто</button>
+    <div class="nav"><button data-a="prev" aria-label="Предыдущий участок">‹</button><span id="here">Участок 1</span><button data-a="next" aria-label="Следующий участок">›</button></div>
+  </section>
+  <aside id="panel"></aside>
+</main>
+<div id="modal"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="city.js"></script>
+<script>
+{
+const $=q=>document.querySelector(q);
+const nf=new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1});
+const M=n=>(n<0?'−$':'$')+nf.format(Math.abs(n)<1000?Math.round(Math.abs(n)):Math.abs(n));
+const pct=n=>Math.round(n*100)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const DIR={
+ it:{n:'IT-стартап',lvl:1,pr:12,D:40,P:6,w:60,sc:1,u:'подписок',prod:'desk',col:'#4f7cff',x:'Подписки на софт. Дёшево стартовать, высокая маржа.',L:{prod:'Разработка',mkt:'Маркетинг',rd:'R&D-лаборатория',lounge:'Лаунж'}},
+ cafe:{n:'Сеть кофеен',lvl:2,pr:5,D:300,P:20,w:45,sc:1.5,u:'чашек',prod:'cafe',col:'#b86b3c',x:'Огромный поток дешёвых чашек, нужно много бариста.',L:{prod:'Бар и кухня',mkt:'Реклама',rd:'Обжарочная',lounge:'Комната отдыха'}},
+ shop:{n:'Книжный ритейл',lvl:3,pr:15,D:120,P:8,w:55,sc:2.5,u:'книг',prod:'shelf',col:'#e0952e',x:'Стабильный спрос и средняя наценка.',L:{prod:'Торговый зал',mkt:'Маркетинг',rd:'Издательство',lounge:'Читальня'}},
+ media:{n:'Глянцевый журнал',lvl:4,pr:40,D:80,P:4,w:120,sc:6,u:'выпусков',prod:'desk',col:'#ff4f7b',x:'Дорогая команда и реклама, высокий чек.',L:{prod:'Редакция',mkt:'Фотостудия',rd:'Digital-отдел',lounge:'Лаунж'}},
+ fin:{n:'Финтех-банк',lvl:5,pr:90,D:120,P:3,w:200,sc:15,u:'клиентов',prod:'desk',col:'#2bb3a3',x:'Мало клиентов, огромная выручка с каждого.',L:{prod:'Операционный зал',mkt:'Маркетинг',rd:'Data Science',lounge:'Лаунж'}},
+ dev:{n:'Девелопер',lvl:6,pr:900,D:20,P:.4,w:300,sc:40,u:'м² продаж',prod:'desk',col:'#7a5cff',x:'Жилые комплексы: редкие, но гигантские сделки.',L:{prod:'Проектный офис',mkt:'Отдел продаж',rd:'Архбюро',lounge:'Лаунж'}}
+};
+const STG=[
+ {n:'Гараж',mf:1,cap:3,rent:0,cost:0,st:'garage',dm:1},
+ {n:'Офис в аренду',mf:2,cap:6,rent:40,cost:8000,st:'brick',dm:2},
+ {n:'Бизнес-центр',mf:4,cap:10,rent:120,cost:6e4,st:'brick',dm:4},
+ {n:'Собственная башня',mf:7,cap:14,rent:250,cost:6e5,st:'glass',dm:8},
+ {n:'Штаб-квартира',mf:10,cap:20,rent:500,cost:5e6,st:'glass',dm:16}
+];
+const RND=[{n:'Посевной раунд',st:1,rev:12000,pct:.2},{n:'Раунд A',st:2,rev:9e4,pct:.2},{n:'Раунд B',st:3,rev:7e5,pct:.15},{n:'IPO',st:4,rev:5e6,pct:.25}];
+const FTK=['prod','mkt','rd','lounge'];
+const FCOL={prod:'#e6c79c',mkt:'#f8cad7',rd:'#d3dcf5',lounge:'#f3ddb5'};
+const FDESC={prod:'производит продукт',mkt:'растит спрос',rd:'повышает качество и цену',lounge:'поднимает мораль и выработку'};
+const LVL=[0,5e4,5e5,3e6,2e7,1e8,4e8];
+const WIN=1e9;
+const STK=[{n:'Северная нефть',p:42,v:.018,d:.0004,dv:.006},{n:'Мегабанк',p:88,v:.012,d:.0003,dv:.008},{n:'Квант Робототехника',p:15,v:.04,d:.0012,dv:0},{n:'Городская энергия',p:60,v:.008,d:.0002,dv:.007},{n:'Лунный ритейл',p:24,v:.025,d:.0006,dv:.003}];
+const fCost=c=>1000*3**c.stage*DIR[c.dir].sc;
+const eCost=(c,f)=>800*DIR[c.dir].sc*3**(f.eq-1);
+const mCost=c=>STG[c.stage+1]?STG[c.stage+1].cost*DIR[c.dir].sc:0;
+const sCost=k=>6000*DIR[k].sc;
+let S;
+const co=id=>S.comps.find(c=>c.id===id);
+const mine=()=>S.comps.filter(c=>!c.npc);
+
+function mkCo(o){const c=Object.assign({id:S.uid++,name:'',dir:'it',lot:0,stage:0,floors:[],cash:0,own:1,q:1,rep:40,debt:0,neg:0,rounds:0,hist:[],m:{rev:0,cost:0},mrev:0,fd:false,npc:false,sale:0,broke:false,wm:1},o);S.comps.push(c);return c}
+function calc(c){
+ const d=DIR[c.dir],g=STG[c.stage];let prod=0,mkt=0,rd=0,lng=0,staff=0;
+ c.floors.forEach(f=>{const p=f.st*f.eq;staff+=f.st;if(f.t==='prod')prod+=p;else if(f.t==='mkt')mkt+=p;else if(f.t==='rd')rd+=p;else lng+=p});
+ const mor=Math.min(1.25,.85+(staff?lng*1.2/staff:0));
+ const cap=prod*d.P*mor, dem=d.D*g.dm*(1+.25*mkt)*(c.rep/50)*S.mk*(.8+.2*c.q);
+ const sold=Math.min(cap,dem), price=d.pr*(1+.35*(c.q-1)), rev=sold*price;
+ const pay=Math.max(0,staff-(c.fd?1:0))*d.w*(c.wm||1), rent=g.rent*Math.sqrt(d.sc)*c.floors.length, intr=c.debt*.0005;
+ return {prod,mkt,rd,lng,staff,mor,cap,dem,sold,price,rev,pay,rent,intr,cost:pay+rent+intr};
+}
+function val(c){
+ const d=DIR[c.dir],h=c.hist.slice(-3),avg=h.length?h.reduce((a,b)=>a+b,0)/h.length:0;
+ const assets=c.floors.reduce((a,f)=>a+fCost(c)*.4+800*d.sc*(3**(f.eq-1)-1)/2*.3,0)+STG[c.stage].cost*d.sc*.4;
+ return Math.max(0,c.cash-c.debt+Math.max(0,avg)*48+assets);
+}
+const lim=c=>5000*DIR[c.dir].sc*(c.stage+1)+val(c)*.3;
+const loanAmt=c=>{const a=Math.round(Math.max(0,lim(c)-c.debt)*.5/100)*100;return a>=500?a:0};
+const canRaise=c=>{const r=RND[c.rounds];return r&&c.stage>=r.st&&c.mrev>=r.rev*DIR[c.dir].sc};
+const raiseAmt=c=>{const r=RND[c.rounds];return r?Math.max(val(c),r.rev*DIR[c.dir].sc*6)*r.pct/(1-r.pct)*1.3:0};
+const net=()=>S.cash+mine().reduce((a,c)=>a+val(c)*c.own,0)+S.stk.reduce((a,s)=>a+s.h*s.p,0);
+
+function fresh(){
+ S={v:1,uid:1,day:1,cash:2000,lvl:1,best:0,comps:[],lots:[],sel:0,fl:0,tab:'co',spd:1,mk:1,mkd:0,log:[],modal:{k:'help'},won:false,over:false,stk:STK.map(s=>({...s,h:0,hist:[s.p]}))};
+ const g=mkCo({name:'Гаражный стартап',dir:'it',lot:0,stage:0,floors:[{t:'prod',st:2,eq:1}],cash:1500,fd:true});
+ const a=mkCo({name:'Кофейня «Зерно»',dir:'cafe',lot:1,stage:1,floors:[{t:'prod',st:4,eq:2},{t:'mkt',st:2,eq:1}],cash:4000,npc:true,rep:55,q:1.3});
+ const b=mkCo({name:'Журнал «Глянец»',dir:'media',lot:3,stage:3,floors:[{t:'prod',st:10,eq:3},{t:'prod',st:9,eq:3},{t:'mkt',st:8,eq:3},{t:'rd',st:6,eq:2},{t:'prod',st:10,eq:3},{t:'lounge',st:3,eq:2}],cash:9e5,npc:true,rep:80,q:2.5});
+ const k=mkCo({name:'Книжный «Переплёт»',dir:'shop',lot:5,stage:2,floors:[{t:'prod',st:6,eq:2},{t:'prod',st:3,eq:1},{t:'lounge',st:1,eq:1}],cash:-2000,npc:true,rep:22,q:1.1});
+ [a,b,k].forEach(c=>{const r=calc(c);c.hist=[(r.rev-r.cost)*30*.85]});
+ a.sale=Math.max(5000,Math.round(val(a)*1.25/100)*100);k.sale=Math.max(8000,Math.round(val(k)*.9/100)*100);
+ const L=[g.id,a.id,0,b.id,0,k.id,0],P=[0,0,2e4,0,9e4,0,4e5];
+ S.lots=L.map((id,i)=>({c:id||null,p:P[i]}));
+ S.log=[{d:1,t:'Вы открыли стартап в гараже. Нанимайте людей и копите на офис.'}];
+}
+function note(t,k){t=t.replace('..','.');S.log.unshift({d:S.day,t});S.log.length=Math.min(S.log.length,80);const e=document.createElement('div');e.className='t'+(k===1?' bad':k===2?' good':'');e.textContent=t;$('#toasts').prepend(e);setTimeout(()=>e.remove(),4200);while($('#toasts').children.length>3)$('#toasts').lastChild.remove()}
+function broke(c){c.npc=true;c.broke=true;c.own=1;c.debt=0;c.cash=0;c.neg=0;c.floors.forEach(f=>f.st=0);c.sale=Math.max(2000,Math.round(val(c)*.5/100)*100);note(`«${c.name}» обанкротилась. Здание выставлено на торги.`,1)}
+function day1(c){
+ const r=calc(c);c.last=r;c.cash+=r.rev-r.cost;c.m.rev+=r.rev;c.m.cost+=r.cost;
+ c.q=Math.min(5,c.q+r.rd*.004/(1+c.q));
+ const tgt=Math.max(5,Math.min(100,25+c.q*12+(r.sold<r.dem*.9?-3:6)+(r.mor-1)*20));c.rep+=(tgt-c.rep)*.02;
+ if(c.cash<0){c.neg++;if(c.neg===1)note(`Касса «${c.name}» ушла в минус. 45 дней до банкротства.`,1);if(c.neg>=45)broke(c)}else c.neg=0;
+}
+const fine=c=>Math.round(Math.max(600*DIR[c.dir].sc,Math.max(0,c.cash)*.08));
+const EV=[
+ {t:'Вирусный успех',x:c=>`Пост про «${esc(c.name)}» набрал миллионы просмотров. Репутация +15.`,ch:[{l:'Отлично',f:c=>{c.rep=Math.min(100,c.rep+15)}}]},
+ {t:'Предложение фонда',x:c=>`Венчурный фонд хочет купить 15% «${esc(c.name)}» за ${M(val(c)*.22)}. Деньги пойдут в кассу компании.`,ch:[{l:'Продать 15%',f:c=>{c.cash+=val(c)*.22;c.own*=.85}},{l:'Отказаться',f:()=>{}}]},
+ {t:'Налоговая проверка',x:c=>`Инспекция нашла ошибки в отчётности «${esc(c.name)}». Штраф ${M(fine(c))}. Можно оспорить: шанс 50%, но при проигрыше штраф втрое больше, а репутация упадёт.`,ch:[{l:'Заплатить',f:c=>{c.cash-=fine(c)}},{l:'Оспорить в суде',f:c=>{if(Math.random()<.5)note('Суд выигран, штраф отменён.',2);else{const k=fine(c)*3;c.cash-=k;c.rep-=10;note(`Суд проигран: −${M(k)}.`,1)}}}]},
+ {t:'Конкурент переманивает людей',x:c=>`Соседняя фирма предлагает сотрудникам «${esc(c.name)}» больше денег. Поднять зарплаты на 15% или отпустить пятую часть команды?`,ch:[{l:'Поднять зарплаты',f:c=>{c.wm=(c.wm||1)*1.15}},{l:'Отпустить',f:c=>c.floors.forEach(f=>{f.st=Math.floor(f.st*.8)})}]},
+ {t:'Поломка оборудования',x:c=>`В «${esc(c.name)}» вышла из строя техника. Срочный ремонт стоит ${M(1600*DIR[c.dir].sc)}, иначе один этаж потеряет уровень оборудования.`,ch:[{l:'Починить',f:c=>{c.cash-=1600*DIR[c.dir].sc}},{l:'Работать как есть',f:c=>{const f=c.floors[Math.floor(Math.random()*c.floors.length)];f.eq=Math.max(1,f.eq-1)}}]},
+ {t:'Кризис на рынке',x:()=>'Потребители экономят: спрос во всех сферах падает на 30% на три месяца, акции дешевеют.',ch:[{l:'Переждать',f:()=>{S.mk=.7;S.mkd=90}}]},
+ {t:'Экономический бум',x:()=>'Деньги дешевеют, люди тратят: спрос +30% на два месяца.',ch:[{l:'Использовать',f:()=>{S.mk=1.3;S.mkd=60}}]},
+ {t:'Звезда в команду',x:c=>`Известный специалист готов перейти в «${esc(c.name)}» за бонус ${M(3000*DIR[c.dir].sc)}. Качество продукта вырастет.`,ch:[{l:'Нанять',f:c=>{c.cash-=3000*DIR[c.dir].sc;c.q=Math.min(5,c.q+.4)}},{l:'Не сейчас',f:()=>{}}]}
+];
+function month(){
+ mine().forEach(c=>{const p=c.m.rev-c.m.cost,tax=Math.max(0,p)*.15;c.cash-=tax;c.hist.push(p-tax);if(c.hist.length>12)c.hist.shift();c.mrev=c.m.rev;c.m={rev:0,cost:0}});
+ let dv=0;S.stk.forEach(s=>{s.hist.push(s.p);if(s.hist.length>24)s.hist.shift();if(s.h&&s.dv)dv+=s.h*s.p*s.dv});
+ if(dv>0){S.cash+=dv;note(`Дивиденды по акциям: +${M(dv)}.`)}
+ S.comps.filter(c=>c.npc&&!c.sale).forEach(c=>{if(Math.random()<.08){c.sale=Math.round(val(c)*1.2/100)*100;note(`«${c.name}» выставлен на продажу за ${M(c.sale)}.`)}});
+ const own=mine();
+ if(own.length&&S.day>60&&Math.random()<.35){const c=own[Math.floor(Math.random()*own.length)];S.modal={k:'evt',e:Math.floor(Math.random()*EV.length),c:c.id}}
+ save();
+}
+function progress(){
+ const nw=net();S.best=Math.max(S.best||0,nw);let l=1;LVL.forEach((t,i)=>{if(nw>=t)l=i+1});
+ if(l>S.lvl){S.lvl=l;confetti();const un=Object.values(DIR).filter(d=>d.lvl===l).map(d=>d.n);note(`Уровень ${l}! ${un.length?'Открыто направление: '+un.join(', '):'Новые возможности'}${l===2?'. Открыта биржа.':''}`,2)}
+ if(nw>=WIN&&!S.won){S.won=true;confetti();S.modal={k:'win'}}
+ if(!mine().length){const liq=S.cash+S.stk.reduce((a,s)=>a+s.h*s.p,0);const cheap=Math.min(...S.comps.filter(c=>c.npc&&c.sale&&DIR[c.dir].lvl<=S.lvl).map(c=>c.sale),...S.lots.filter(l=>!l.c).map(l=>l.p+sCost('it')));if(liq<cheap&&!S.over){S.over=true;S.modal={k:'end'}}}
+}
+function tick(){
+ if(S.modal||S.over||!S.spd)return;
+ S.day++;
+ mine().forEach(day1);
+ S.stk.forEach(s=>{s.p=Math.max(1,s.p*(1+s.d+(S.mk-1)*.004+s.v*(Math.random()*2-1)))});
+ if(S.mkd>0&&--S.mkd===0){S.mk=1;note('Рынок вернулся в норму.')}
+ if((S.day-1)%30===0)month();
+ progress();
+}
+function save(){try{localStorage.setItem('tycoon-v1',JSON.stringify(S))}catch(e){}}
+
+/* ---------- 3D scene: city.js draws, this only describes the street ---------- */
+const PC=['#ff4f7b','#4f7cff','#2bb3a3','#f2a93b','#7a5cff','#ffffff','#e85d3a'];
+const TINT={it:'#cfdcff',cafe:'#eed3bd',shop:'#f8dfb4',media:'#ffd0dc',fin:'#c4ebe5',dev:'#ddd4ff'};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+let lastPop=0,pcash=null,city=false;
+function confetti(){if(RM.matches)return;const b=$('#cf');for(let k=0;k<44;k++){const e=document.createElement('i');e.style.cssText=`left:${(Math.random()*100).toFixed(1)}%;background:${PC[k%7]};animation-delay:${(Math.random()*.5).toFixed(2)}s;--r:${Math.round(Math.random()*900-450)}deg;--x:${Math.round(Math.random()*120-60)}px`;b.appendChild(e);setTimeout(()=>e.remove(),3000)}}
+function popMoney(){const now=performance.now();if(!city||now-lastPop<650||document.hidden)return;const L=S.lots[S.sel],c=L.c&&co(L.c);if(!c||c.npc||!c.last)return;lastPop=now;const v=c.last.rev-c.last.cost;City.pop((v>=0?'+':'−')+M(Math.abs(v)),v<0)}
+function renderScene(){
+ const L=S.lots[S.sel],c=L.c&&co(L.c);$('#here').textContent=`Участок ${S.sel+1} · `+(c?c.name:'свободен');
+ if(!city)return;
+ City.sync({sel:S.sel,fl:S.fl,own:!!(c&&!c.npc),lots:S.lots.map(l=>{const c=l.c&&co(l.c);if(!c)return {c:null,price:l.p,label:'Участок свободен',sub:M(l.p),cls:'sale'};
+  const g=STG[c.stage],d=DIR[c.dir];
+  return {label:c.name,sub:c.broke?'Банкрот · '+M(c.sale):c.sale?'Продаётся · '+M(c.sale):c.npc?d.n:c.neg>0?'Касса в минусе!':g.n,cls:c.broke?'broke':c.sale?'sale':c.npc?'npc':c.neg>0?'mine alarm':'mine',
+   c:{id:c.id,dir:c.dir,prod:d.prod,col:d.col,tint:TINT[c.dir],stage:c.stage,style:g.st,cap:g.cap,broke:c.broke,floors:c.floors}}})});
+}
+
+/* ---------- panel ---------- */
+function kpis(a){return `<div class="kp">${a.map(([l,v,cl])=>`<div><span>${l}</span><b class="${cl||''}">${v}</b></div>`).join('')}</div>`}
+function pCo(){
+ const L=S.lots[S.sel],c=L.c&&co(L.c);
+ if(!c)return `<h2>Участок ${S.sel+1}</h2><p class="mut">Свободная земля у дороги. Купите её и откройте новое направление бизнеса.</p>${kpis([['Цена участка',M(L.p)],['Ваш счёт',M(S.cash)]])}<button class="b p wide" data-a="new" data-i="${S.sel}">Открыть новое направление<small>Выбор сферы бизнеса</small></button>`;
+ const d=DIR[c.dir],g=STG[c.stage];
+ if(c.npc)return npcInfo(c);
+ const r=c.last||calc(c),hp=c.hist.length?c.hist[c.hist.length-1]:null,ng=STG[c.stage+1],rd=RND[c.rounds],mx=Math.max(r.cap,r.dem,1),hm=Math.max(1,...c.hist.map(Math.abs)),la=loanAmt(c);
+ return `<div><div class="fh"><h2>${esc(c.name)}</h2><button class="chip" data-a="ren">Переименовать</button></div><p class="mut">${d.n} · ${g.n} · ваша доля ${pct(c.own)}</p></div>
+ ${c.neg>0?`<div class="warn">Касса в минусе ${c.neg} дн. Через ${45-c.neg} дн. — банкротство. Возьмите кредит, вложите личные деньги или сократите расходы.</div>`:''}
+ ${kpis([['Касса компании',M(c.cash),c.cash<0?'neg':''],['Прибыль за месяц',hp===null?'—':M(hp),hp<0?'neg':'pos'],['Оценка компании',M(val(c))],['Ваша доля стоит',M(val(c)*c.own)],['Репутация',Math.round(c.rep)+' / 100'],['Качество продукта','×'+c.q.toFixed(2)]])}
+ <div class="meter"><span>Выпуск</span><div class="bar"><i style="width:${r.cap/mx*100}%;background:#4f7cff"></i></div><b>${Math.round(r.cap)} ${d.u}/д</b><span>Спрос</span><div class="bar"><i style="width:${r.dem/mx*100}%"></i></div><b>${Math.round(r.dem)} ${d.u}/д</b></div>
+ <p class="mut">${r.cap<r.dem*.95?`Мощностей не хватает: нанимайте людей на этаж «${d.L.prod}» и улучшайте оборудование.`:`Спрос ниже возможностей: развивайте «${d.L.mkt}» или переезжайте в место побольше.`}</p>
+ ${kpis([['Выручка в день',M(r.rev),'pos'],['Расходы в день',M(r.cost),'neg']])}
+ <p class="mut">Зарплаты ${M(r.pay)} · аренда ${M(r.rent)} · проценты ${M(r.intr)} · цена ${M(r.price)} за единицу · мораль ${pct(r.mor)}</p>
+ <h3>Прибыль по месяцам</h3>${c.hist.length?`<div class="ch">${c.hist.map(v=>`<i class="${v<0?'n':''}" style="height:${Math.max(4,Math.abs(v)/hm*100)}%" title="${M(v)}"></i>`).join('')}</div>`:'<p class="mut">Первый отчёт появится в конце месяца.</p>'}
+ <h3>Рост</h3><div class="acts">
+ ${ng?`<button class="b p" data-a="move" ${c.cash>=mCost(c)?'':'disabled'}>Переехать: ${ng.n} · ${M(mCost(c))}<small>До ${ng.mf} этажей, ${ng.cap} мест на этаже, базовый спрос ×${ng.dm}</small></button>`:'<p class="mut">Это максимальный размер штаб-квартиры.</p>'}
+ ${rd?`<button class="b" data-a="raise" ${canRaise(c)?'':'disabled'}>Инвесторы: ${rd.n} · +${M(raiseAmt(c))}<small>${canRaise(c)?`Отдать ${pct(rd.pct)} компании`:`Нужно: «${STG[rd.st].n}» и выручка ${M(rd.rev*d.sc)} в месяц (сейчас ${M(c.mrev)})`}</small></button>`:''}
+ </div>
+ <h3>Деньги</h3><div class="two">
+ <button class="b" data-a="div" data-i=".25" ${c.cash>0?'':'disabled'}>Дивиденды 25%<small>Вам ${M(Math.max(0,c.cash)*.25*c.own*.87)} после налога</small></button>
+ <button class="b" data-a="div" data-i="1" ${c.cash>0?'':'disabled'}>Вывести всё<small>Вам ${M(Math.max(0,c.cash)*c.own*.87)}</small></button>
+ <button class="b" data-a="loan" ${la?'':'disabled'}>Кредит ${M(la)}<small>18% годовых · долг ${M(c.debt)}</small></button>
+ <button class="b" data-a="repay" ${c.debt>0&&c.cash>0?'':'disabled'}>Погасить долг<small>${M(Math.min(Math.max(0,c.cash),c.debt))}</small></button>
+ <button class="b" data-a="inj" ${S.cash>=100?'':'disabled'}>Вложить личные<small>${M(S.cash*.5)} в кассу</small></button>
+ <button class="b" data-a="sell">Продать компанию<small>Вам ${M(val(c)*c.own*.9)}</small></button></div>`;
+}
+function npcInfo(c){
+ const d=DIR[c.dir],lock=S.lvl<d.lvl,staff=c.floors.reduce((a,f)=>a+f.st,0);
+ return `<div><h2>${esc(c.name)}</h2><p class="mut">${d.n} · ${STG[c.stage].n} · ${c.floors.length} эт.${c.broke?' · банкрот':''}</p></div>
+ ${kpis([['Оценка',M(val(c))],['Репутация',Math.round(c.rep)+' / 100'],['Сотрудников',staff],['Прибыль в месяц',c.hist.length?M(c.hist[c.hist.length-1]):'—']])}
+ ${c.sale?`<button class="b p wide" data-a="buy" data-i="${c.id}" ${!lock&&S.cash>=c.sale?'':'disabled'}>Купить бизнес · ${M(c.sale)}<small>${lock?`Нужен уровень ${d.lvl}`:S.cash<c.sale?`Не хватает ${M(c.sale-S.cash)} на личном счёте`:'Станет вашим целиком, со всеми этажами'}</small></button>`:'<p class="mut">Владелец пока не продаёт. Предложения появляются раз в несколько месяцев — следите за журналом.</p>'}`;
+}
+function pFl(){
+ const L=S.lots[S.sel],c=L.c&&co(L.c);
+ if(!c||c.npc)return '<h2>Этажи</h2><p class="mut">Выберите на улице свою компанию, чтобы управлять этажами.</p>';
+ const d=DIR[c.dir],g=STG[c.stage],fee=d.w*5,tc=fCost(c)*.25;
+ const cards=c.floors.map((f,i)=>({f,i})).reverse().map(({f,i})=>`<div class="fc${S.fl===i?' on':''}" data-a="fsel" data-i="${i}">
+  <div class="fh"><span class="sw" style="background:${FCOL[f.t]}"></span><b>Этаж ${i+1} · ${d.L[f.t]}</b><span class="mut">${FDESC[f.t]}</span></div>
+  <div class="row"><span>Сотрудники ${f.st} / ${g.cap}</span><button class="b sm" data-a="fire" data-i="${i}" ${f.st?'':'disabled'} aria-label="Уволить одного">−</button><button class="b sm" data-a="hire" data-i="${i}:1" ${f.st<g.cap&&c.cash>=fee?'':'disabled'}>+1 · ${M(fee)}</button><button class="b sm" data-a="hire" data-i="${i}:5" ${f.st<g.cap&&c.cash>=fee?'':'disabled'}>+5</button></div>
+  <div class="row"><span>Оборудование ${'★'.repeat(f.eq)}${'☆'.repeat(5-f.eq)}</span><button class="b sm" data-a="eq" data-i="${i}" ${f.eq<5&&c.cash>=eCost(c,f)?'':'disabled'}>${f.eq<5?'Улучшить · '+M(eCost(c,f)):'Максимум'}</button></div>
+  <div class="chips">${FTK.map(t=>`<button class="chip${t===f.t?' on':''}" data-a="ft" data-i="${i}:${t}" ${t!==f.t&&c.cash<tc?'disabled':''}>${d.L[t]}</button>`).join('')}</div></div>`).join('');
+ return `<div><h2>Этажи · ${c.floors.length} из ${g.mf}</h2><p class="mut">Найм ${M(fee)}, зарплата ${M(d.w*c.wm)} в день на человека. Смена профиля этажа ${M(tc)}.</p></div>
+ ${c.floors.length<g.mf?`<button class="b p" data-a="add" ${c.cash>=fCost(c)?'':'disabled'}>Достроить этаж · ${M(fCost(c))}<small>Касса: ${M(c.cash)}</small></button>`:`<p class="mut">${STG[c.stage+1]?'Все этажи заняты. Больше места — после переезда.':'Здание достроено.'}</p>`}${cards}`;
+}
+function pCity(){
+ const rows=S.lots.map((l,i)=>{const c=l.c&&co(l.c);let t,p,b='';
+  if(!c){t=`Участок ${i+1} · свободен`;p=`Земля ${M(l.p)}`;b=`<button class="b sm" data-a="new" data-i="${i}">Купить</button>`}
+  else if(!c.npc){t=esc(c.name);p=`Ваша · ${STG[c.stage].n} · ${M(val(c)*c.own)}`}
+  else{t=esc(c.name);p=`${DIR[c.dir].n} · ${c.broke?'банкрот · ':''}${c.sale?'продаётся за '+M(c.sale):'не продаётся'}`;if(c.sale)b=`<button class="b sm" data-a="buy" data-i="${c.id}" ${S.cash>=c.sale&&S.lvl>=DIR[c.dir].lvl?'':'disabled'}>Купить</button>`}
+  return `<div class="lr"><div><b>${t}</b><p>${p}</p></div><div class="acts"><button class="b sm" data-a="lot" data-i="${i}">Показать</button>${b}</div></div>`}).join('');
+ return `<div><h2>Улица</h2><p class="mut">Личный счёт: ${M(S.cash)} — пополняется дивидендами ваших компаний и акций.</p></div>
+ <button class="b p wide" data-a="new" ${S.lots.some(l=>!l.c)?'':'disabled'}>Открыть новое направление<small>Купить участок и начать бизнес в новой сфере</small></button><div>${rows}</div>`;
+}
+function spark(h){const mn=Math.min(...h),mx=Math.max(...h),r=mx-mn||1;return `<svg viewBox="0 0 70 28" aria-hidden="true"><polyline fill="none" stroke="${h[h.length-1]>=h[0]?'var(--pos)':'var(--neg)'}" stroke-width="2" points="${h.map((v,i)=>`${(i/Math.max(1,h.length-1)*68+1).toFixed(1)},${(26-(v-mn)/r*24).toFixed(1)}`).join(' ')}"/></svg>`}
+function pMkt(){
+ if(S.lvl<2)return `<h2>Биржа</h2><p class="mut">Биржа откроется на уровне 2 — когда ваше состояние достигнет ${M(LVL[1])}. Здесь можно вложить личные деньги в чужие компании и получать дивиденды.</p>`;
+ return `<div><h2>Биржа</h2><p class="mut">Личный счёт: ${M(S.cash)} — покупка — на четверть счёта, продажа с комиссией 1%. Дивиденды раз в месяц.</p></div>
+ <div>${S.stk.map((s,i)=>{const ch=(s.p/s.hist[0]-1);return `<div class="sk"><div><b>${s.n}</b><p class="mut">$${s.p.toFixed(2)} · <span class="${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${(ch*100).toFixed(1)}%</span> · дивиденд ${(s.dv*1200).toFixed(1)}% год.</p><p class="mut">У вас ${s.h} шт. · ${M(s.h*s.p)}</p></div>${spark(s.hist.concat([s.p]))}<div class="acts"><button class="b sm" data-a="sb" data-i="${i}" ${S.cash>=s.p?'':'disabled'}>Купить</button><button class="b sm" data-a="ss" data-i="${i}" ${s.h?'':'disabled'}>Продать</button></div></div>`}).join('')}</div>`;
+}
+function pLog(){return `<h2>Журнал</h2><div class="log">${S.log.map(l=>`<p><span>д. ${l.d}</span>${esc(l.t)}</p>`).join('')}</div>`}
+let busy=false,tod='auto';
+function renderPanel(){
+ const ae=document.activeElement,pn=$('#panel'),fk=ae&&pn.contains(ae)&&ae.dataset.a?[ae.dataset.a,ae.dataset.i||'']:null;
+ const tabs=[['co','Объект'],['fl','Этажи'],['city','Город'],['mkt','Биржа'],['log','Журнал']];
+ pn.innerHTML=`<nav class="tabs">${tabs.map(([k,n])=>`<button class="tab${S.tab===k?' on':''}" data-a="tab" data-i="${k}">${n}</button>`).join('')}</nav><div class="pc">${({co:pCo,fl:pFl,city:pCity,mkt:pMkt,log:pLog})[S.tab]().replace(/тыс\.\./g,'тыс.')}</div>`;
+ if(fk){const el=[...pn.querySelectorAll('[data-a]')].find(e=>e.dataset.a===fk[0]&&(e.dataset.i||'')===fk[1]);if(el&&!el.disabled)el.focus({preventScroll:true})}
+}
+function renderTop(){
+ const nw=net(),y=Math.floor((S.day-1)/360)+1,mo=Math.floor((S.day-1)%360/30)+1,dd=(S.day-1)%30+1,a=LVL[S.lvl-1],b=LVL[S.lvl];
+ {const e=$('#cash');if(pcash!==null&&S.cash>pcash+1&&!RM.matches){e.classList.remove('up');void e.offsetWidth;e.classList.add('up')}pcash=S.cash;e.textContent=M(S.cash)}$('#net').textContent=M(nw);
+ $('#lvt').textContent=b?`Уровень ${S.lvl} · до ${S.lvl+1}: ${M(b)}`:`Уровень ${S.lvl} · максимум`;
+ $('#lvb').style.width=(b?Math.min(100,Math.max(0,(nw-a)/(b-a)*100)):100)+'%';
+ $('#date').textContent=`Год ${y} · мес. ${mo} · день ${dd}`;
+ $('#mk').textContent=S.mk<1?'Кризис':S.mk>1?'Бум':'Рынок в норме';
+ document.querySelectorAll('.spd button').forEach(e=>e.classList.toggle('on',+e.dataset.i===S.spd));
+}
+let mkey='';
+function renderModal(){
+ const k=JSON.stringify(S.modal)+S.lvl+S.cash;if(k===mkey)return;mkey=k;
+ const m=S.modal,el=$('#modal');if(!m){el.innerHTML='';return}
+ let h='';
+ if(m.k==='help')h=`<h2>Из гаража — в небоскрёб</h2><p>У вас есть идея, гараж и один помощник. Растите компанию этаж за этажом.</p><ul><li><b>Разработка</b> делает продукт, <b>Маркетинг</b> растит спрос, <b>R&D</b> повышает качество и цену, <b>Лаунж</b> поднимает мораль.</li><li>Копите на переезд: офис, бизнес-центр, своя башня, штаб-квартира.</li><li>Привлекайте инвесторов, выводите дивиденды на личный счёт.</li><li>С ростом уровня открываются новые сферы: покупайте соседние участки и чужие компании, вкладывайтесь в акции.</li><li>Если касса компании 45 дней в минусе — банкротство.</li></ul><p><b>Цель — личное состояние $1 млрд.</b></p><button class="b p" data-a="close">Начать в гараже</button>`;
+ else if(m.k==='evt'){const E=EV[m.e],c=co(m.c);h=`<h2>${E.t}</h2><p>${E.x(c)}</p><div class="two">${E.ch.map((o,i)=>`<button class="b${i?'':' p'}" data-a="ev" data-i="${i}">${o.l}</button>`).join('')}</div>`}
+ else if(m.k==='ren'){const c=co(S.lots[S.sel].c);h=`<h2>Название компании</h2><input type="text" id="rn" maxlength="28" value="${esc(c?c.name:'')}" aria-label="Название"><div class="two"><button class="b p" data-a="rsave">Сохранить</button><button class="b" data-a="close">Отмена</button></div>`}
+ else if(m.k==='dir'){const free=S.lots.map((l,i)=>({l,i})).filter(o=>!o.l.c),lot=S.lots[m.lot];
+  h=`<h2>Открыть новое направление</h2><p class="mut">Выберите участок и сферу. Новые сферы открываются с ростом уровня. Личный счёт: ${M(S.cash)}.</p>`+(free.length?`<div class="chips">${free.map(o=>`<button class="chip${o.i===m.lot?' on':''}" data-a="mlot" data-i="${o.i}">Участок ${o.i+1} · ${M(o.l.p)}</button>`).join('')}</div><div class="acts">${Object.entries(DIR).map(([k,d])=>{const lock=S.lvl<d.lvl,cost=(lot&&!lot.c?lot.p:0)+sCost(k);return `<button class="dir" style="--c:${d.col}" data-a="pick" data-i="${k}" ${lock||S.cash<cost||!lot||lot.c?'disabled':''}><b>${d.n}</b><span>${lock?'Уровень '+d.lvl:M(cost)}</span><small>${d.x} Участок + стартовый капитал ${M(sCost(k))}.</small></button>`}).join('')}</div>`:'<p>Свободных участков нет. Покупайте готовый бизнес на улице.</p>')+`<button class="b" data-a="close">Закрыть</button>`}
+ else if(m.k==='end')h=`<h2>Банкротство</h2><p>У вас не осталось компаний, а денег не хватает даже на участок. Империя продержалась ${S.day} дней, пик состояния — ${M(S.best)}.</p><button class="b p" data-a="restart">Начать заново в гараже</button>`;
+ else if(m.k==='win')h=`<h2>Процветание!</h2><p>Ваше личное состояние превысило $1 млрд за ${S.day} дней. Улица теперь ваша визитная карточка.</p><div class="two"><button class="b p" data-a="close">Играть дальше</button><button class="b" data-a="restart">Новая игра</button></div>`;
+ el.innerHTML=`<div class="ov"><div class="md" role="dialog" aria-modal="true">${h.replace(/тыс\.\./g,'тыс.')}</div></div>`;
+ const f=el.querySelector('#rn')||el.querySelector('.b.p');if(f)f.focus();
+}
+function render(){renderTop();renderScene();if(!busy)renderPanel();renderModal()}
+
+/* ---------- actions ---------- */
+function act(a,i){
+ const L=S.lots[S.sel],c=L&&L.c&&co(L.c),d=c&&DIR[c.dir],own=c&&!c.npc;
+ switch(a){
+  case 'tab':S.tab=i;break;
+  case 'spd':S.spd=+i;break;
+  case 'lot':S.sel=+i;S.fl=0;break;
+  case 'prev':S.sel=(S.sel+S.lots.length-1)%S.lots.length;S.fl=0;break;
+  case 'next':S.sel=(S.sel+1)%S.lots.length;S.fl=0;break;
+  case 'floor':{const [l,f]=i.split(':').map(Number);const lc=co(S.lots[l].c);S.sel=l;S.fl=f;if(lc&&!lc.npc)S.tab='fl';break}
+  case 'fsel':S.fl=+i;break;
+  case 'hire':{if(!own)break;const [fi,n]=i.split(':').map(Number),f=c.floors[fi],fee=d.w*5;let k=Math.min(n,STG[c.stage].cap-f.st,Math.floor(c.cash/fee));if(k>0){f.st+=k;c.cash-=k*fee}S.fl=fi;break}
+  case 'fire':{if(!own)break;const f=c.floors[+i];if(f.st>0){f.st--;c.cash-=d.w*3}S.fl=+i;break}
+  case 'eq':{if(!own)break;const f=c.floors[+i],k=eCost(c,f);if(f.eq<5&&c.cash>=k){c.cash-=k;f.eq++;}S.fl=+i;break}
+  case 'ft':{if(!own)break;const [fi,t]=i.split(':'),f=c.floors[+fi],k=fCost(c)*.25;if(f.t!==t&&c.cash>=k){c.cash-=k;f.t=t}S.fl=+fi;break}
+  case 'add':{if(!own)break;const k=fCost(c);if(c.floors.length<STG[c.stage].mf&&c.cash>=k){c.cash-=k;c.floors.push({t:'prod',st:0,eq:1});S.fl=c.floors.length-1}break}
+  case 'move':{if(!own)break;const k=mCost(c);if(k&&c.cash>=k){c.cash-=k;c.stage++;confetti();note(`«${c.name}» переезжает: ${STG[c.stage].n}.`,2)}break}
+  case 'raise':{if(!own||!canRaise(c))break;const r=RND[c.rounds],m=raiseAmt(c);c.cash+=m;c.own*=1-r.pct;c.rounds++;confetti();note(`${r.n}: +${M(m)}, ваша доля ${pct(c.own)}.`,2);break}
+  case 'div':{if(!own)break;const m=Math.max(0,c.cash)*+i,g=m*c.own*.87;c.cash-=m;S.cash+=g;note(`Дивиденды: вы получили ${M(g)}.`);break}
+  case 'loan':{if(!own)break;const m=loanAmt(c);if(m){c.debt+=m;c.cash+=m;note(`Кредит ${M(m)} получен.`)}break}
+  case 'repay':{if(!own)break;const m=Math.min(Math.max(0,c.cash),c.debt);c.cash-=m;c.debt-=m;break}
+  case 'inj':{if(!own)break;const m=S.cash*.5;S.cash-=m;c.cash+=m;break}
+  case 'sell':{if(!own)break;const v=val(c),g=v*c.own*.9;S.cash+=g;c.npc=true;c.sale=Math.round(v*1.15/100)*100;note(`Вы продали «${c.name}» и получили ${M(g)}.`,2);break}
+  case 'ren':S.modal={k:'ren'};break;
+  case 'rsave':{const v=$('#rn').value.trim().slice(0,28);if(v&&c)c.name=v;S.modal=null;break}
+  case 'new':{const f=S.lots.findIndex(l=>!l.c);S.modal={k:'dir',lot:i!==undefined&&i!==''?+i:f};break}
+  case 'mlot':S.modal.lot=+i;break;
+  case 'pick':{const li=S.modal.lot,l=S.lots[li],dd=DIR[i];if(!l||l.c)break;const k=l.p+sCost(i);if(S.lvl>=dd.lvl&&S.cash>=k){S.cash-=k;const n=mkCo({name:dd.n,dir:i,lot:li,stage:1,floors:[{t:'prod',st:2,eq:1}],cash:sCost(i)});l.c=n.id;l.p=0;S.sel=li;confetti();S.fl=0;S.tab='co';S.modal=null;note(`Открыто новое направление: ${dd.n} на участке ${li+1}.`,2)}break}
+  case 'buy':{const b=co(+i);if(b&&b.npc&&b.sale&&S.cash>=b.sale&&S.lvl>=DIR[b.dir].lvl){S.cash-=b.sale;note(`Вы купили «${b.name}» за ${M(b.sale)}.`,2);Object.assign(b,{npc:false,sale:0,broke:false,own:1,neg:0,debt:0,cash:Math.max(b.cash,2000*DIR[b.dir].sc),m:{rev:0,cost:0}});S.sel=b.lot;S.fl=0;S.tab='co';confetti()}break}
+  case 'sb':{const s=S.stk[+i],n=Math.floor(S.cash*.25/s.p)||(S.cash>=s.p?1:0);S.cash-=n*s.p;s.h+=n;break}
+  case 'ss':{const s=S.stk[+i];S.cash+=s.h*s.p*.99;s.h=0;break}
+  case 'ev':{const E=EV[S.modal.e],ec=co(S.modal.c);S.modal=null;if(ec)E.ch[+i].f(ec);break}
+  case 'tod':{const o=['auto','day','night'];tod=o[(o.indexOf(tod)+1)%3];if(city)City.setTime(tod);$('#tod').textContent='Время: '+{auto:'авто',day:'день',night:'ночь'}[tod];return}
+  case 'close':S.modal=null;break;
+  case 'restart':fresh();if(city)City.reset();break;
+ }
+ progress();render();save();
+}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;act(el.dataset.a,el.dataset.i)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal&&['help','ren','dir','win'].includes(S.modal.k)){S.modal=null;render()}if(e.key==='Enter'&&S.modal&&S.modal.k==='ren'&&e.target.id==='rn')act('rsave')});
+$('#panel').addEventListener('pointerdown',()=>{busy=true});
+window.addEventListener('pointerup',()=>setTimeout(()=>{busy=false},0));
+window.addEventListener('pointercancel',()=>{busy=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
+function start(data){
+ let d=data&&data.v===1?data:null;
+ if(!d){try{d=JSON.parse(localStorage.getItem('tycoon-v1'))}catch(e){d=null}}
+ if(d&&d.v===1&&d.comps&&d.lots)S=d;else fresh();
+ if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>S);
+ city=!!(window.City&&City.init($('#scene'),$('#labels'),(l,f)=>f>=0?act('floor',l+':'+f):act('lot',String(l))));$('#nogl').hidden=city;
+ render();
+ let acc=0;setInterval(()=>{acc+=S.spd;let n=0;while(acc>=7&&n<3){acc-=7;tick();n++}if(n&&!S.modal)popMoney();if(acc>=7)acc=0;render()},100);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
